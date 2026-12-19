@@ -1,13 +1,15 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { SECTORS, sessionPaceLabel, type MySession } from '../lib/stats'
 import type { FieldEntry } from '../lib/field'
-import { comparableLaps, duelOf, duelRows, duelSentence, pickLap, type LapChoice } from '../lib/duel'
-import { fmtDelta, fmtLap, plural } from '../lib/format'
+import { comparableLaps, duelOf, duelRows, duelSentence, duelSummary, pickLap, type DuelRow, type LapChoice } from '../lib/duel'
+import { fmtDelta, fmtLap, fmtSpeed, plural } from '../lib/format'
+import type { Lap } from '../lib/types'
 import { SERIES } from '../charts/common'
 import { MultiLineChart, type MultiRow } from '../charts/MultiLineChart'
 import { Helmet } from './Helmet'
 import { Select } from './Select'
+import { Segmented } from './Segmented'
 import { LapTime } from './Time'
 
 const ME = SERIES[0]
@@ -104,75 +106,83 @@ function lapOptions(e: FieldEntry): Array<{ value: string; label: string }> {
   return opts
 }
 
-function SectorBars({ me, them, mine, theirs }: { me: FieldEntry; them: FieldEntry; mine: LapChoice; theirs: LapChoice }) {
-  const a = pickLap(me, mine)
-  const b = pickLap(them, theirs)
-  if (!a || !b) return <p className="text-[13px] text-muted">Per uno dei due giri mancano i tempi dei settori.</p>
-  const d = duelOf(a, b)
-  const max = Math.max(0.05, ...d.sectors.map((v) => Math.abs(v ?? 0)))
-  const rows: Array<{ label: string; mine: number | null; theirs: number | null; delta: number | null; bar: boolean }> = [
-    ...SECTORS.map((i) => ({ label: `Settore ${i + 1}`, mine: a.sectors[i], theirs: b.sectors[i], delta: d.sectors[i], bar: true })),
-    { label: 'Giro', mine: a.time, theirs: b.time, delta: d.total, bar: false }
-  ]
+/* ---------- barre dei distacchi ---------- */
+
+interface BarRow {
+  label: string
+  mine?: number | null
+  theirs?: number | null
+  delta: number | null
+  bar: boolean
+}
+
+/** Righe con barra divergente: verso sinistra (verde) dove guadagni, verso destra (rosso) dove perdi. */
+function DeltaBars({ rows, name, values = true }: { rows: BarRow[]; name: string; values?: boolean }) {
+  const max = Math.max(0.05, ...rows.filter((r) => r.bar).map((r) => Math.abs(r.delta ?? 0)))
+  const cols = values ? 'grid-cols-[90px_90px_minmax(0,1fr)_90px_90px]' : 'grid-cols-[90px_minmax(0,1fr)_90px]'
+  const line = (r: BarRow): string => (r.bar ? '' : 'border-t border-white/10')
   return (
-    <div>
-      <p className="mb-5 max-w-[820px] text-[15px] leading-relaxed">{duelSentence(d, them.name)}</p>
-      <div className="grid grid-cols-[90px_90px_minmax(0,1fr)_90px_90px] items-center gap-x-4 text-[13px]">
-        <span />
-        <span className="text-right text-[12px] text-faint">Tu</span>
-        <div className="flex justify-between text-[12px] text-faint">
-          <span>◀ guadagni</span>
-          <span>perdi ▶</span>
-        </div>
-        <span className="text-[12px] text-faint">{firstName(them.name)}</span>
-        <span className="text-right text-[12px] text-faint">Differenza</span>
-        {rows.map((r) => (
-          <div key={r.label} className={`contents ${r.bar ? '' : 'font-semibold'}`}>
-            <span className={`py-2.5 ${r.bar ? 'text-muted' : 'border-t border-white/10 text-fg'}`}>{r.label}</span>
-            <span className={`py-2.5 text-right ${r.bar ? '' : 'border-t border-white/10'}`}>
+    <div className={`grid ${cols} items-center gap-x-4 text-[13px]`}>
+      <span />
+      {values && <span className="text-right text-[12px] text-faint">Tu</span>}
+      <div className="flex justify-between text-[12px] text-faint">
+        <span>◀ guadagni</span>
+        <span>perdi ▶</span>
+      </div>
+      {values && <span className="text-[12px] text-faint">{name}</span>}
+      <span className="text-right text-[12px] text-faint">Differenza</span>
+      {rows.map((r) => (
+        <div key={r.label} className={`contents ${r.bar ? '' : 'font-semibold'}`}>
+          <span className={`py-2.5 ${r.bar ? 'text-muted' : `${line(r)} text-fg`}`}>{r.label}</span>
+          {values && (
+            <span className={`py-2.5 text-right ${line(r)}`}>
               <LapTime value={r.mine} />
             </span>
-            <div className={`relative h-full py-2.5 ${r.bar ? '' : 'border-t border-white/10'}`}>
-              {r.bar && (
-                <>
-                  <div className="absolute inset-y-1 left-1/2 w-px bg-white/15" />
-                  <div className="absolute inset-y-[11px] left-0 right-0 rounded-full bg-white/[0.03]" />
-                  {r.delta !== null && Math.abs(r.delta) >= 0.0005 && (
-                    <motion.div
-                      key={`${r.label}${r.delta}`}
-                      className={`absolute inset-y-[9px] rounded-full ${r.delta < 0 ? 'bg-best' : 'bg-danger/80'}`}
-                      style={r.delta < 0 ? { right: '50%', transformOrigin: 'right' } : { left: '50%', transformOrigin: 'left' }}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${(Math.abs(r.delta) / max) * 50}%` }}
-                      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-                    />
-                  )}
-                </>
-              )}
-            </div>
-            <span className={`py-2.5 ${r.bar ? '' : 'border-t border-white/10'}`}>
+          )}
+          <div className={`relative h-full py-2.5 ${line(r)}`}>
+            {r.bar && (
+              <>
+                <div className="absolute inset-y-1 left-1/2 w-px bg-white/15" />
+                <div className="absolute inset-y-[11px] left-0 right-0 rounded-full bg-white/[0.03]" />
+                {r.delta !== null && Math.abs(r.delta) >= 0.0005 && (
+                  <motion.div
+                    key={`${r.label}${r.delta}`}
+                    className={`absolute inset-y-[9px] rounded-full ${r.delta < 0 ? 'bg-best' : 'bg-danger/80'}`}
+                    style={r.delta < 0 ? { right: '50%' } : { left: '50%' }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${(Math.abs(r.delta) / max) * 50}%` }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                )}
+              </>
+            )}
+          </div>
+          {values && (
+            <span className={`py-2.5 ${line(r)}`}>
               <LapTime value={r.theirs} />
             </span>
-            <span className={`py-2.5 text-right ${r.bar ? '' : 'border-t border-white/10'}`}>
-              <DeltaText value={r.delta} />
-            </span>
-          </div>
-        ))}
-      </div>
+          )}
+          <span className={`py-2.5 text-right ${line(r)}`}>
+            <DeltaText value={r.delta} />
+          </span>
+        </div>
+      ))}
     </div>
   )
 }
 
-/* ---------- componente ---------- */
+/* ---------- tutti i giri ---------- */
 
-export function LapDuel(props: Props) {
-  const { ms, me, them } = props
+function AllLaps({ ms, me, them, rows, onPickLap }: Props & { rows: DuelRow[]; onPickLap: (num: number) => void }) {
   const isRace = ms.type === 'R'
-  const [mine, setMine] = useState<LapChoice>(me.stats.bestLap ? 'best' : 'ideal')
-  const [theirs, setTheirs] = useState<LapChoice>(them.stats.bestLap ? 'best' : 'ideal')
-  const rows = useMemo(() => duelRows(me, them, isRace), [me, them, isRace])
-  const myOpts = useMemo(() => lapOptions(me), [me])
-  const theirOpts = useMemo(() => lapOptions(them), [them])
+  const name = firstName(them.name)
+  const [filter, setFilter] = useState<'all' | 'clean'>('all')
+  const summary = useMemo(() => duelSummary(rows, me, them), [rows, me, them])
+  const myClean = useMemo(() => new Set(me.stats.cleanLaps.map((l) => l.num)), [me])
+  const theirClean = useMemo(() => new Set(them.stats.cleanLaps.map((l) => l.num)), [them])
+  const shown = filter === 'clean' ? rows.filter((r) => myClean.has(r.num) && theirClean.has(r.num)) : rows
+  const myComparable = new Set(comparableLaps(me).map((l) => l.num))
+  const theirComparable = new Set(comparableLaps(them).map((l) => l.num))
 
   const chart = useMemo(() => {
     const bests = [me.stats.bestTime, them.stats.bestTime].filter((v): v is number => v !== null)
@@ -183,36 +193,31 @@ export function LapDuel(props: Props) {
     return { laps, gaps, hasLaps: laps.some((r) => r.me !== null) && laps.some((r) => r.them !== null) }
   }, [rows, me, them])
 
-  const selectedLap = (c: LapChoice): number | null => (c.startsWith('lap:') ? Number(c.slice(4)) : null)
-  const myLapNum = selectedLap(mine) ?? (mine === 'best' ? (me.stats.bestLap?.num ?? null) : null)
-  const theirLapNum = selectedLap(theirs) ?? (theirs === 'best' ? (them.stats.bestLap?.num ?? null) : null)
-  const myComparable = new Set(comparableLaps(me).map((l) => l.num))
-  const theirComparable = new Set(comparableLaps(them).map((l) => l.num))
-
-  const pickRow = (num: number): void => {
-    if (myComparable.has(num)) setMine(`lap:${num}`)
-    if (theirComparable.has(num)) setTheirs(`lap:${num}`)
-  }
-
-  const name = firstName(them.name)
-
+  const m = summary.mean
   return (
-    <div className="flex flex-col gap-8">
-      <Versus {...props} />
-
+    <div className="flex flex-col gap-6">
       <div className="surface p-6">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h3 className="display text-[18px] font-semibold">Settore per settore</h3>
-            <p className="text-[13px] text-muted">Scegli i due giri da confrontare, oppure fai clic su un giro nella tabella qui sotto.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Select className="w-72" label="Il tuo giro" value={mine} options={myOpts} onChange={(v) => setMine(v as LapChoice)} />
-            <span className="text-[12px] text-faint">contro</span>
-            <Select className="w-72" label={`Giro di ${them.name}`} value={theirs} options={theirOpts} onChange={(v) => setTheirs(v as LapChoice)} />
-          </div>
-        </div>
-        <SectorBars me={me} them={them} mine={mine} theirs={theirs} />
+        {summary.common === 0 ? (
+          <p className="text-[15px] text-muted">Nessun giro pulito in comune da confrontare: guarda la tabella qui sotto o confronta un giro alla volta.</p>
+        ) : (
+          <>
+            <p className="max-w-[860px] text-[15px] leading-relaxed">
+              Su {plural(summary.common, 'giro pulito', 'giri puliti')} in comune: più veloce tu in {summary.meFaster}, {them.name} in {summary.themFaster}.{' '}
+              {duelSentence(m, them.name, true)}
+            </p>
+            <div className="mt-5">
+              <DeltaBars
+                name={name}
+                values={false}
+                rows={[
+                  ...SECTORS.map((i) => ({ label: `Settore ${i + 1}`, delta: m.sectors[i], bar: true })),
+                  { label: 'Giro', delta: m.total, bar: false }
+                ]}
+              />
+            </div>
+            <p className="mt-3 text-[12px] text-faint">Media delle differenze sui giri puliti di entrambi (niente primo giro, box o giri oltre il 107%).</p>
+          </>
+        )}
       </div>
 
       {chart.hasLaps && (
@@ -249,7 +254,18 @@ export function LapDuel(props: Props) {
       )}
 
       <div>
-        <h3 className="display mb-3 text-[18px] font-semibold">Giro per giro</h3>
+        <div className="mb-3 flex items-end justify-between gap-4">
+          <h3 className="display text-[18px] font-semibold">Giro per giro</h3>
+          <Segmented
+            label="Giri da mostrare"
+            value={filter}
+            options={[
+              { value: 'all', label: 'Tutti' },
+              { value: 'clean', label: 'Solo puliti per entrambi' }
+            ]}
+            onChange={setFilter}
+          />
+        </div>
         <div className="-mx-3 max-h-[560px] overflow-y-auto">
           <table className="sheet">
             <thead className="sticky top-0 z-10 bg-ink-950">
@@ -266,21 +282,19 @@ export function LapDuel(props: Props) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
-                const selected = r.num === myLapNum || r.num === theirLapNum
+              {shown.map((r) => {
                 const clickable = myComparable.has(r.num) || theirComparable.has(r.num)
                 const myBest = me.stats.bestLap?.num === r.num
                 const theirBest = them.stats.bestLap?.num === r.num
-                // Giri con box, uscita dai box o senza tempo: i distacchi non dicono molto, restano attenuati.
-                const rough = !r.mine?.time || !r.theirs?.time || r.mine.pitIn || r.theirs.pitIn || r.mine.pitOut || r.theirs.pitOut
+                const rough = !myClean.has(r.num) || !theirClean.has(r.num)
                 return (
                   <tr
                     key={r.num}
                     tabIndex={clickable ? 0 : undefined}
-                    className={`${clickable ? 'row-link' : ''} ${selected ? 'me-row' : rough ? 'opacity-45' : ''}`}
-                    onClick={clickable ? () => pickRow(r.num) : undefined}
-                    onKeyDown={clickable ? (e) => e.key === 'Enter' && pickRow(r.num) : undefined}
-                    title={clickable ? 'Confronta i settori di questo giro' : undefined}
+                    className={`${clickable ? 'row-link' : ''} ${rough ? 'opacity-45' : ''}`}
+                    onClick={clickable ? () => onPickLap(r.num) : undefined}
+                    onKeyDown={clickable ? (e) => e.key === 'Enter' && onPickLap(r.num) : undefined}
+                    title={clickable ? 'Confronta questo giro settore per settore' : undefined}
                   >
                     <td className="num text-muted">
                       {r.num}
@@ -300,11 +314,7 @@ export function LapDuel(props: Props) {
                         <DeltaText value={r.sectorDeltas[i]} />
                       </td>
                     ))}
-                    {isRace && (
-                      <td className="num text-right text-muted">
-                        {r.gap === null ? '—' : gapText(r.gap)}
-                      </td>
-                    )}
+                    {isRace && <td className="num text-right text-muted">{r.gap === null ? '—' : gapText(r.gap)}</td>}
                     {isRace && (
                       <td className="num text-right text-muted">
                         {r.mine?.position ? `P${r.mine.position}` : '—'}
@@ -318,10 +328,144 @@ export function LapDuel(props: Props) {
           </table>
         </div>
         <p className="mt-3 text-[12px] text-faint">
-          Differenza e settori: il tuo tempo meno quello di {name}, in verde dove sei più veloce. In verde anche il giro migliore di ognuno. Attenuati i giri con sosta o senza tempo.
-          {isRace ? ` Posizioni assolute a fine giro (tu / ${name}).` : ''} {plural(rows.length, 'giro', 'giri')} in tutto.
+          Il tuo tempo meno quello di {name}: in verde dove sei più veloce. Attenuati i giri non puliti per uno dei due. Clic su un giro per confrontarlo settore per
+          settore.{isRace ? ` Posizioni assolute a fine giro (tu / ${name}).` : ''}
         </p>
       </div>
+    </div>
+  )
+}
+
+/* ---------- un giro ---------- */
+
+function lapOf(e: FieldEntry, num: number | null): Lap | null {
+  return num === null ? null : (e.driver.laps.find((l) => l.num === num) ?? null)
+}
+
+function OneLap({ me, them, mine, theirs, setMine, setTheirs }: Props & { mine: LapChoice; theirs: LapChoice; setMine: (c: LapChoice) => void; setTheirs: (c: LapChoice) => void }) {
+  const myOpts = useMemo(() => lapOptions(me), [me])
+  const theirOpts = useMemo(() => lapOptions(them), [them])
+  const name = firstName(them.name)
+  const a = pickLap(me, mine)
+  const b = pickLap(them, theirs)
+  const d = a && b ? duelOf(a, b) : null
+  const la = lapOf(me, a?.lapNum ?? null)
+  const lb = lapOf(them, b?.lapNum ?? null)
+  const common = comparableLaps(me)
+    .map((l) => l.num)
+    .filter((n) => comparableLaps(them).some((l) => l.num === n))
+
+  const preset = (x: LapChoice, y: LapChoice): void => {
+    setMine(x)
+    setTheirs(y)
+  }
+  const chip = 'h-7 rounded-md px-2.5 text-[12px] text-muted transition-colors hover:bg-ink-800 hover:text-fg'
+
+  const facts: Array<{ label: string; mine: string; theirs: string }> = []
+  if (la || lb) {
+    facts.push({ label: 'Velocità massima', mine: fmtSpeed(la?.topSpeed), theirs: fmtSpeed(lb?.topSpeed) })
+    if (la?.position || lb?.position) facts.push({ label: 'Posizione a fine giro', mine: la?.position ? `P${la.position}` : '—', theirs: lb?.position ? `P${lb.position}` : '—' })
+    const tyre = (l: Lap | null): string => (l?.frontCompound ? l.frontCompound.split(',').pop() ?? '—' : '—')
+    if (la?.frontCompound || lb?.frontCompound) facts.push({ label: 'Gomme', mine: tyre(la), theirs: tyre(lb) })
+    const state = (l: Lap | null): string =>
+      !l ? '—' : l.pitIn ? 'ingresso box' : l.pitOut ? 'uscita box' : l.time === null ? 'annullato' : l.num === 1 ? 'primo giro' : 'regolare'
+    facts.push({ label: 'Giro', mine: state(la), theirs: state(lb) })
+  }
+
+  return (
+    <div className="surface p-6">
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <Select className="w-72" label="Il tuo giro" value={mine} options={myOpts} onChange={(v) => setMine(v as LapChoice)} />
+        <span className="text-[12px] text-faint">contro</span>
+        <Select className="w-72" label={`Giro di ${them.name}`} value={theirs} options={theirOpts} onChange={(v) => setTheirs(v as LapChoice)} />
+        <div className="ml-auto flex items-center gap-1">
+          <button type="button" className={chip} onClick={() => preset('best', 'best')}>
+            Migliore contro migliore
+          </button>
+          <button type="button" className={chip} onClick={() => preset('ideal', 'ideal')}>
+            Ideale contro ideale
+          </button>
+          {common.length > 0 && (
+            <Select
+              className="w-40"
+              label="Stesso giro per entrambi"
+              value=""
+              allLabel="Stesso giro…"
+              options={common.map((n) => ({ value: String(n), label: `Giro ${n}` }))}
+              onChange={(v) => v && preset(`lap:${Number(v)}`, `lap:${Number(v)}`)}
+            />
+          )}
+        </div>
+      </div>
+      {!a || !b || !d ? (
+        <p className="text-[13px] text-muted">Per uno dei due giri mancano i tempi dei settori.</p>
+      ) : (
+        <>
+          <p className="mb-5 max-w-[860px] text-[15px] leading-relaxed">{duelSentence(d, them.name)}</p>
+          <DeltaBars
+            name={name}
+            rows={[
+              ...SECTORS.map((i) => ({ label: `Settore ${i + 1}`, mine: a.sectors[i], theirs: b.sectors[i], delta: d.sectors[i], bar: true })),
+              { label: 'Giro', mine: a.time, theirs: b.time, delta: d.total, bar: false }
+            ]}
+          />
+          {facts.length > 0 && (
+            <div className="mt-6 grid grid-cols-[1fr_150px_1fr] border-t border-white/10 pt-3">
+              {facts.map((f) => (
+                <div key={f.label} className="contents text-[13px]">
+                  <span className="num py-1.5 text-right text-muted">{f.mine}</span>
+                  <span className="py-1.5 text-center text-[12px] text-faint">{f.label}</span>
+                  <span className="num py-1.5 text-muted">{f.theirs}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+/* ---------- sezione ---------- */
+
+export function LapDuel(props: Props) {
+  const { ms, me, them } = props
+  const isRace = ms.type === 'R'
+  const [mode, setMode] = useState<'all' | 'one'>('all')
+  const [mine, setMine] = useState<LapChoice>(me.stats.bestLap ? 'best' : 'ideal')
+  const [theirs, setTheirs] = useState<LapChoice>(them.stats.bestLap ? 'best' : 'ideal')
+  const rows = useMemo(() => duelRows(me, them, isRace), [me, them, isRace])
+  const topRef = useRef<HTMLDivElement>(null)
+
+  const pickLapNum = (num: number): void => {
+    if (comparableLaps(me).some((l) => l.num === num)) setMine(`lap:${num}`)
+    if (comparableLaps(them).some((l) => l.num === num)) setTheirs(`lap:${num}`)
+    setMode('one')
+    topRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Versus {...props} />
+      <div ref={topRef} className="flex scroll-mt-4 items-center justify-between gap-4">
+        <Segmented
+          label="Cosa confrontare"
+          value={mode}
+          options={[
+            { value: 'all', label: 'Tutti i giri' },
+            { value: 'one', label: 'Un giro' }
+          ]}
+          onChange={setMode}
+        />
+        <span className="text-[13px] text-muted">
+          {mode === 'all' ? 'Media, grafici e tabella di tutta la sessione' : 'Scegli due giri qualsiasi e confrontali settore per settore'}
+        </span>
+      </div>
+      {mode === 'all' ? (
+        <AllLaps {...props} rows={rows} onPickLap={pickLapNum} />
+      ) : (
+        <OneLap {...props} mine={mine} theirs={theirs} setMine={setMine} setTheirs={setTheirs} />
+      )}
     </div>
   )
 }

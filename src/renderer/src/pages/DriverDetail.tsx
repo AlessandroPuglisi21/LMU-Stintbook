@@ -13,8 +13,10 @@ import { Gap, LapTime } from '../components/Time'
 import { EmptyState } from '../components/EmptyState'
 import { Helmet } from '../components/Helmet'
 import { LapDuel } from '../components/LapDuel'
+import { DriverTimes } from '../components/DriverTimes'
 import { Select } from '../components/Select'
 import { Pager, slicePage, usePage, useRowsPerPage } from '../components/Pager'
+import { sessionTitle } from '../lib/stats'
 
 const back = { to: '/piloti', label: 'Piloti' }
 
@@ -68,7 +70,8 @@ export default function DriverDetail() {
       },
       { replace: true }
     )
-    if (scroll) duelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    // Dalla tabella in fondo si torna in cima, dove ci sono i tempi della sessione scelta.
+    if (scroll) duelRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   if (!selected) {
@@ -80,57 +83,44 @@ export default function DriverDetail() {
   }
 
   const sameClassCount = meetings.filter((m) => m.sameClass).length
+  const theirClassList = standings(sessionField(selected.ms.session, playerName), selected.ms.type, selected.them.driver.carClass)
+  const theirClassPos = theirClassList.indexOf(selected.them)
   const subtitle = rival
     ? `${plural(rival.meetings.length, 'sessione insieme', 'sessioni insieme')}, l'ultima il ${fmtDate(rival.last)}. Di solito con ${rival.cars[0]}.`
     : `${selected.them.isHuman ? 'Pilota' : 'Pilota dell\'IA'} in ${SESSION_TYPE_LABEL[selected.ms.type].toLowerCase()} a ${selected.ms.track}, con ${selected.them.driver.carType}.`
 
   return (
-    <Page back={back} title={name} subtitle={subtitle} lead={<Helmet name={name} size={64} />}>
-      {rival && (
-        <section className="grid grid-cols-4 gap-8">
-          <Figure
-            label="Davanti in gara"
-            value={rival.races ? `${rival.racesAhead} su ${rival.races}` : '—'}
-            note={rival.races ? 'gare nella stessa classe chiuse davanti' : 'Nessuna gara nella stessa classe'}
-          />
-          <Figure
-            label="Più veloce sul giro"
-            value={rival.laps ? `${rival.lapsFaster} su ${rival.laps}` : '—'}
-            note={rival.laps ? 'sessioni in cui il tuo giro migliore era migliore' : 'Nessun tempo da confrontare'}
-          />
-          <Figure
-            label="Distacco sul giro"
-            value={<Gap value={rival.lapGap} className={rival.lapGap !== null && rival.lapGap >= -0.0005 ? 'text-fg' : ''} />}
-            note={rival.lapGap === null ? undefined : rival.lapGap < 0 ? 'di solito sei più veloce' : 'di solito perdi qualcosa'}
-          />
-          <Figure
-            label="Distacco sul passo gara"
-            value={<Gap value={rival.paceGap} className={rival.paceGap !== null && rival.paceGap >= -0.0005 ? 'text-fg' : ''} />}
-            note={rival.paceGap === null ? 'Serve una gara con 3 giri puliti a testa' : 'media dei giri puliti, valore tipico'}
-          />
-        </section>
-      )}
+    <Page
+      back={back}
+      title={name}
+      subtitle={subtitle}
+      lead={<Helmet name={name} size={64} />}
+      actions={
+        <div className="flex flex-col items-end gap-2">
+          {meetings.length > 1 && (
+            <Select
+              className="w-[380px]"
+              label="Sessione"
+              value={selected.ms.id}
+              options={meetings.map((m) => ({ value: m.ms.id, label: meetingLabel(m) }))}
+              onChange={(v) => select(v, false)}
+            />
+          )}
+          <Link to={sessionPath(selected.ms.id)} className="link inline-flex items-center gap-1 whitespace-nowrap text-[13px]">
+            Apri la sessione <ArrowUpRight size={14} />
+          </Link>
+        </div>
+      }
+    >
+      <Section
+        title="I suoi tempi"
+        aside={`${sessionTitle(selected.ms)}, ${fmtDate(selected.ms.date)}`}
+      >
+        <DriverTimes ms={selected.ms} entry={selected.them} pos={theirClassPos >= 0 ? theirClassPos + 1 : null} of={theirClassList.length} />
+      </Section>
 
       <div ref={duelRef} className="scroll-mt-4">
-        <Section
-          title="Confronto"
-          aside={
-            <>
-              {meetings.length > 1 && (
-                <Select
-                  className="w-[360px]"
-                  label="Sessione da confrontare"
-                  value={selected.ms.id}
-                  options={meetings.map((m) => ({ value: m.ms.id, label: meetingLabel(m) }))}
-                  onChange={(v) => select(v, false)}
-                />
-              )}
-              <Link to={sessionPath(selected.ms.id)} className="link inline-flex items-center gap-1 whitespace-nowrap">
-                Apri la sessione <ArrowUpRight size={14} />
-              </Link>
-            </>
-          }
-        >
+        <Section title="Confronto con te" aside="Tutti i giri della sessione o un giro alla volta">
           {!selected.sameClass && (
             <p className="mb-4 text-[13px] text-muted">
               In questa sessione avevate auto di classi diverse ({selected.them.driver.carType}): i tempi non sono direttamente confrontabili.
@@ -142,9 +132,34 @@ export default function DriverDetail() {
 
       {meetings.length > 1 && (
         <Section
-          title="Sessioni insieme"
-          aside={sameClassCount < meetings.length ? 'Con classi diverse le posizioni sono assolute e i tempi non si confrontano' : 'Clic su una sessione per confrontarla'}
+          title="Tutte le sessioni insieme"
+          aside={sameClassCount < meetings.length ? 'Con classi diverse le posizioni sono assolute e i tempi non si confrontano' : 'Clic su una sessione per vederla qui sopra'}
         >
+          {rival && (
+            <section className="mb-6 grid grid-cols-4 gap-8">
+              <Figure
+                label="Davanti in gara"
+                value={rival.races ? `${rival.racesAhead} su ${rival.races}` : '—'}
+                note={rival.races ? 'gare nella stessa classe chiuse davanti' : 'Nessuna gara nella stessa classe'}
+              />
+              <Figure
+                label="Più veloce sul giro"
+                value={rival.laps ? `${rival.lapsFaster} su ${rival.laps}` : '—'}
+                note={rival.laps ? 'sessioni in cui il tuo giro migliore era migliore' : 'Nessun tempo da confrontare'}
+              />
+              <Figure
+                label="Distacco sul giro"
+                value={<Gap value={rival.lapGap} className={rival.lapGap !== null && rival.lapGap >= -0.0005 ? 'text-fg' : ''} />}
+                note={rival.lapGap === null ? undefined : rival.lapGap < 0 ? 'di solito sei più veloce' : 'di solito perdi qualcosa'}
+              />
+              <Figure
+                label="Distacco sul passo gara"
+                value={<Gap value={rival.paceGap} className={rival.paceGap !== null && rival.paceGap >= -0.0005 ? 'text-fg' : ''} />}
+                note={rival.paceGap === null ? 'Serve una gara con 3 giri puliti a testa' : 'media dei giri puliti, valore tipico'}
+              />
+            </section>
+          )}
+
           <div ref={tableRef} className="-mx-3">
             <table className="sheet">
               <thead>
@@ -176,7 +191,7 @@ export default function DriverDetail() {
                       className={`row-link ${m === selected ? 'me-row' : ''}`}
                       onClick={() => select(m.ms.id, true)}
                       onKeyDown={(e) => e.key === 'Enter' && select(m.ms.id, true)}
-                      title="Confronta questa sessione"
+                      title="Mostra questa sessione qui sopra"
                     >
                       <td>{fmtDate(m.ms.date)}</td>
                       <td><TypeLabel type={m.ms.type} /></td>

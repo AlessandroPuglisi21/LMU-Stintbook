@@ -64,7 +64,7 @@ export function duelOf(mine: PickedLap, theirs: PickedLap): SectorDuel {
 const secs = (v: number): string => `${Math.abs(v).toFixed(3).replace('.', ',')} s`
 
 /** Frase di sintesi: dove guadagno, dove perdo, totale. Forme neutre. */
-export function duelSentence(d: SectorDuel, name: string): string {
+export function duelSentence(d: SectorDuel, name: string, average = false): string {
   const gains = SECTORS.filter((i) => (d.sectors[i] ?? 0) < -0.0005)
   const losses = SECTORS.filter((i) => (d.sectors[i] ?? 0) > 0.0005)
   const list = (idx: SectorIndex[]): string => {
@@ -74,14 +74,17 @@ export function duelSentence(d: SectorDuel, name: string): string {
   const parts: string[] = []
   if (gains.length) parts.push(`guadagni ${list(gains)}`)
   if (losses.length) parts.push(`perdi ${list(losses)}`)
-  let out = parts.length ? `Rispetto a ${name} ${parts.join(', ma ')}.` : `Settori identici a quelli di ${name}.`
+  const lead = average ? `In media, rispetto a ${name},` : `Rispetto a ${name}`
+  let out = parts.length ? `${lead} ${parts.join(', ma ')}.` : `Settori identici a quelli di ${name}.`
   if (d.total !== null) {
     out +=
       Math.abs(d.total) < 0.0005
-        ? ' In totale siete pari.'
+        ? average
+          ? ' Sul giro siete pari.'
+          : ' In totale siete pari.'
         : d.total < 0
-          ? ` In totale guadagni ${secs(d.total)}.`
-          : ` In totale perdi ${secs(d.total)}.`
+          ? ` ${average ? 'Sul giro guadagni' : 'In totale guadagni'} ${secs(d.total)}.`
+          : ` ${average ? 'Sul giro perdi' : 'In totale perdi'} ${secs(d.total)}.`
   }
   return out
 }
@@ -129,4 +132,33 @@ export function duelRows(me: FieldEntry, them: FieldEntry, isRace: boolean): Due
     const e2 = theirEnds?.get(num)
     return { num, mine: a, theirs: b, lapDelta, sectorDeltas, gap: e1 !== undefined && e2 !== undefined ? e2 - e1 : null }
   })
+}
+
+/* ---------- sintesi su tutti i giri ---------- */
+
+export interface DuelSummary {
+  /** Giri puliti per entrambi, con lo stesso numero. */
+  common: number
+  meFaster: number
+  themFaster: number
+  /** Media di (me − lui) sui giri in comune: giro e settori. */
+  mean: SectorDuel
+}
+
+const avg = (v: number[]): number | null => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null)
+
+export function duelSummary(rows: DuelRow[], me: FieldEntry, them: FieldEntry): DuelSummary {
+  const myClean = new Set(me.stats.cleanLaps.map((l) => l.num))
+  const theirClean = new Set(them.stats.cleanLaps.map((l) => l.num))
+  const common = rows.filter((r) => r.lapDelta !== null && myClean.has(r.num) && theirClean.has(r.num))
+  const deltas = common.map((r) => r.lapDelta as number)
+  return {
+    common: common.length,
+    meFaster: deltas.filter((d) => d < -0.0005).length,
+    themFaster: deltas.filter((d) => d > 0.0005).length,
+    mean: {
+      total: avg(deltas),
+      sectors: SECTORS.map((i) => avg(common.map((r) => r.sectorDeltas[i]).filter((v): v is number => v !== null))) as Sectors3
+    }
+  }
 }
