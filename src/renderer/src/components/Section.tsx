@@ -7,13 +7,12 @@ interface SectionProps {
   className?: string
 }
 
-/** Blocco di pagina: titolo e contenuto, separati dal resto con lo spazio, non con un riquadro. */
 export function Section({ title, aside, children, className = '' }: SectionProps) {
   return (
     <section className={`min-w-0 ${className}`}>
       {(title || aside) && (
-        <header className="mb-3 flex min-h-8 items-end justify-between gap-4">
-          {title && <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-fg">{title}</h2>}
+        <header className="mb-4 flex min-h-8 items-end justify-between gap-4">
+          {title && <h2 className="display text-[20px] font-semibold tracking-[0.005em] text-fg">{title}</h2>}
           {aside && <div className="flex shrink-0 items-center gap-3 text-[13px] text-muted">{aside}</div>}
         </header>
       )}
@@ -22,7 +21,7 @@ export function Section({ title, aside, children, className = '' }: SectionProps
   )
 }
 
-/** Fondo appena più chiaro, per grafici e aree raggruppate. */
+/** Superficie per grafici e gruppi di contenuto. */
 export function Panel({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl bg-ink-900 p-5 ${className}`}>{children}</div>
+  return <div className={`surface p-5 ${className}`}>{children}</div>
 }

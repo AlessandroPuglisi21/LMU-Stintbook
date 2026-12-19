@@ -20,6 +20,7 @@ import { fmtDate, fmtDelta, fmtDuration, fmtKm, fmtLap } from '../src/renderer/s
 import { classLabel } from '../src/renderer/src/lib/classes'
 import { buildRivals, myPlacing, sessionField, trackRanking } from '../src/renderer/src/lib/field'
 import type { IgnoredFile, Session } from '../src/renderer/src/lib/types'
+import { trackMap } from '../src/renderer/src/lib/trackmaps'
 
 const folder = process.argv[2] ?? DEFAULT_RESULTS_FOLDER
 const parseXml = (text: string): XDocument =>
@@ -146,6 +147,18 @@ if (top) {
   const rank = trackRanking(mine, top.track, top.carClass, player)
   const idx = rank.findIndex((r) => r.isMe)
   line(`Classifica piloti a ${top.track} (${classLabel(top.carClass)}): ${idx + 1}° su ${rank.length}, primo ${rank[0]?.name} ${fmtLap(rank[0]?.time)}`)
+}
+line()
+
+// Mappe dei tracciati: ogni pista guidata deve avere un contorno, con lunghezza vicina a TrackLength
+const tracksSeen = new Map<string, { venue: string; length: number }>()
+for (const m of mine) tracksSeen.set(m.track, { venue: m.session.trackVenue, length: m.session.trackLength })
+line(`Mappe dei tracciati (${tracksSeen.size} piste):`)
+for (const [course, t] of tracksSeen) {
+  const map = trackMap(t.venue, course, t.length)
+  const diff = map ? Math.round(map.length - t.length) : 0
+  const note = !map ? 'MANCA' : Math.abs(diff) / t.length > 0.06 ? `variante lontana (${diff > 0 ? '+' : ''}${diff} m)` : 'ok'
+  line(`  ${course.slice(0, 34).padEnd(34)} ${String(Math.round(t.length)).padStart(6)} m  ${map ? `${map.name || 'senza nome'} ${map.length} m` : ''}  ${note}`)
 }
 line()
 

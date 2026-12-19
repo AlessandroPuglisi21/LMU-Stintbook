@@ -55,8 +55,8 @@ export function ProgressChart({ rows, onSelect }: { rows: ProgressRow[]; onSelec
               )
             }}
           />
-          <Line type="stepAfter" dataKey="pb" stroke={C.pb} strokeWidth={2} dot={false} activeDot={false} connectNulls isAnimationActive={false} />
-          <Line type="linear" dataKey="plot" stroke={C.accent} strokeOpacity={0.3} strokeWidth={2} connectNulls isAnimationActive={false}
+          <Line type="stepAfter" dataKey="pb" stroke={C.pb} strokeWidth={2} dot={false} activeDot={false} connectNulls animationDuration={700} />
+          <Line type="linear" dataKey="plot" stroke={C.accent} strokeOpacity={0.3} strokeWidth={2} connectNulls animationDuration={700}
             dot={(p: { cx?: number; cy?: number; payload?: ProgressRow; index?: number }) => {
               if (p.cx == null || p.cy == null || !p.payload?.sessionBest) return <g key={p.index} />
               const rec = p.payload.improvement !== null || p.payload.pb === p.payload.sessionBest

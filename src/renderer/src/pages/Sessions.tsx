@@ -2,7 +2,10 @@ import { useMemo } from 'react'
 import { useNavigate } from 'react-router'
 import { useData } from '../store/data'
 import { PERIOD_DAYS, PERIOD_LABEL, useUi, type Period, type SessionSortKey } from '../store/ui'
-import { uniqueSorted, type MySession } from '../lib/stats'
+import type { MySession } from '../lib/stats'
+import { filterContext, hasContext } from '../lib/context'
+import { mapOf } from '../lib/catalog'
+import { TrackMap } from '../components/TrackMap'
 import { myPlacing } from '../lib/field'
 import { classInfo } from '../lib/classes'
 import { fmtDate, fmtTime } from '../lib/format'
@@ -66,45 +69,29 @@ export default function Sessions() {
   const setSort = useUi((s) => s.setSessionSort)
   const navigate = useNavigate()
 
-  const options = useMemo(() => {
-    const classes = [...new Set(mine.map((m) => m.carClass))].sort((a, b) => classInfo(a).order - classInfo(b).order)
-    return {
-      tracks: uniqueSorted(mine.map((m) => m.track)).map((v) => ({ value: v, label: v })),
-      cars: uniqueSorted(mine.filter((m) => !filters.carClass || m.carClass === filters.carClass).map((m) => m.car)).map((v) => ({ value: v, label: v })),
-      classes: classes.map((c) => ({ value: c, label: classInfo(c).label }))
-    }
-  }, [mine, filters.carClass])
+  const ctx = useUi((s) => s.ctx)
 
   const rows = useMemo(() => {
     const days = PERIOD_DAYS[filters.period]
     const since = days === null ? 0 : Date.now() - days * 86400000
-    const list: Row[] = mine
-      .filter(
-        (m) =>
-          (!filters.track || m.track === filters.track) &&
-          (!filters.car || m.car === filters.car) &&
-          (!filters.carClass || m.carClass === filters.carClass) &&
-          (!filters.type || m.type === filters.type) &&
-          m.date >= since
-      )
+    const list: Row[] = filterContext(mine, ctx)
+      .filter((m) => (!filters.type || m.type === filters.type) && m.date >= since)
       .map((ms) => {
         const pb = combos.get(ms.key)?.bestLap?.time ?? null
         return { ms, delta: ms.bestTime !== null && pb !== null ? ms.bestTime - pb : null, placing: myPlacing(ms, playerName) }
       })
     const dir = sort.dir === 'asc' ? 1 : -1
     return list.sort((a, b) => compare(a, b, sort.key) * dir || b.ms.date - a.ms.date)
-  }, [mine, combos, filters, sort, playerName])
+  }, [mine, combos, filters, sort, playerName, ctx])
 
-  const active = Boolean(filters.track || filters.car || filters.carClass || filters.type || filters.period !== 'all')
+  const active = Boolean(filters.type || filters.period !== 'all')
+  const narrowed = active || hasContext(ctx)
 
   return (
-    <Page title="Sessioni" subtitle={active ? `${rows.length} di ${mine.length} sessioni` : `${mine.length} sessioni`}>
+    <Page title="Sessioni" subtitle={narrowed ? `${rows.length} di ${mine.length} sessioni` : `${mine.length} sessioni`}>
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented label="Tipo di sessione" value={filters.type} options={TYPE_OPTIONS} onChange={(v) => setFilters({ type: v })} />
-          <Select className="w-56" label="Pista" value={filters.track} allLabel="Tutte le piste" options={options.tracks} onChange={(v) => setFilters({ track: v })} />
-          <Select className="w-56" label="Auto" value={filters.car} allLabel="Tutte le auto" options={options.cars} onChange={(v) => setFilters({ car: v })} />
-          <Select className="w-40" label="Classe" value={filters.carClass} allLabel="Tutte le classi" options={options.classes} onChange={(v) => setFilters({ carClass: v, car: '' })} />
           <Select
             className="w-44"
             label="Periodo"
@@ -122,7 +109,7 @@ export default function Sessions() {
 
         {rows.length === 0 ? (
           <EmptyState title="Nessuna sessione con questi filtri" action={<Button onClick={reset}>Azzera filtri</Button>}>
-            Prova ad allargare il periodo o a togliere un filtro.
+            Prova ad allargare il periodo, a togliere un filtro o a cambiare classe, auto o pista in alto.
           </EmptyState>
         ) : (
           <div className="-mx-3">
@@ -131,6 +118,7 @@ export default function Sessions() {
                 <tr>
                   <SortHeader label="Data" sortKey="date" current={sort} onSort={setSort} />
                   <SortHeader label="Tipo" sortKey="type" current={sort} onSort={setSort} />
+                  <th className="w-12" aria-label="Mappa" />
                   <SortHeader label="Pista" sortKey="track" current={sort} onSort={setSort} />
                   <SortHeader label="Auto" sortKey="car" current={sort} onSort={setSort} />
                   <SortHeader label="Classe" sortKey="carClass" current={sort} onSort={setSort} />
@@ -154,6 +142,9 @@ export default function Sessions() {
                       <span className="num ml-2 text-faint">{fmtTime(ms.date)}</span>
                     </td>
                     <td><TypeLabel type={ms.type} /></td>
+                    <td className="py-1.5">
+                      <TrackMap {...mapOf(ms)} size={30} weight={1.4} draw={false} color="var(--color-muted)" />
+                    </td>
                     <td className="max-w-[260px] truncate">{ms.track}</td>
                     <td className="max-w-[240px] truncate text-muted">{ms.car}</td>
                     <td className="text-muted"><ClassBadge carClass={ms.carClass} /></td>

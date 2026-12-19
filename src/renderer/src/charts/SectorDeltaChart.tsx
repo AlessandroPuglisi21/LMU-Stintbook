@@ -62,7 +62,7 @@ export function SectorDeltaChart({ rows, refLabel, xFormatter, height = 240, sca
           {(['d1', 'd2', 'd3'] as const).map((k, i) => (
             <Line key={k} dataKey={k} name={`Settore ${i + 1}`} stroke={SECTOR_COLORS[i]} strokeWidth={2} type="linear"
               dot={{ r: 3, fill: SECTOR_COLORS[i], stroke: C.surface, strokeWidth: 1.5 }} activeDot={{ r: 5, stroke: C.surface, strokeWidth: 2 }}
-              connectNulls isAnimationActive={false} />
+              connectNulls animationDuration={700} />
           ))}
         </LineChart>
       </ChartBox>

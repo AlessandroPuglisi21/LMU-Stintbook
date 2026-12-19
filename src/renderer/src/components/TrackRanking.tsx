@@ -38,7 +38,7 @@ export function TrackRanking({ track, carClass }: { track: string; carClass: str
       : `Con le ${label} sei ${myIdx + 1}° su ${rows.length} piloti incontrati qui, a ${fmtDelta(me.time - leader.time)} dal più veloce (${leader.name}).`
 
   return (
-    <Section title="Tra i piloti incontrati" aside={`Giro migliore di ognuno con le ${label}, nelle tue sessioni online su questa pista`}>
+    <Section aside={`Giro migliore di ognuno con le ${label}, nelle tue sessioni online su questa pista`}>
       <p className="mb-4 text-[15px]">{sentence}</p>
       <div className="-mx-3">
         <table className="sheet">

@@ -7,7 +7,7 @@ import { listResultFiles, readResultFile } from './results'
 import { FolderWatcher } from './watcher'
 import { log, logPath } from './logger'
 
-const BACKGROUND = '#0D1219'
+const BACKGROUND = '#0F131A'
 let mainWindow: BrowserWindow | null = null
 
 const watcher = new FolderWatcher((event) => {

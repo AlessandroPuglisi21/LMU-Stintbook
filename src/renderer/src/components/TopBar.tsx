@@ -1,53 +1,61 @@
-import { NavLink } from 'react-router'
-import { RefreshCw, Settings } from 'lucide-react'
+import { NavLink, useLocation } from 'react-router'
+import { motion } from 'motion/react'
+import { RefreshCw, Search, Settings } from 'lucide-react'
 import { useData } from '../store/data'
+import { useUi } from '../store/ui'
 import { fmtTime } from '../lib/format'
 import logoUrl from '../assets/logo.png'
 
 const NAV = [
-  { to: '/', label: 'Panoramica', end: true },
-  { to: '/sessioni', label: 'Sessioni', end: false },
-  { to: '/piste', label: 'Piste', end: false },
-  { to: '/piloti', label: 'Piloti', end: false }
+  { to: '/', label: 'Panoramica' },
+  { to: '/sessioni', label: 'Sessioni' },
+  { to: '/garage', label: 'Garage' },
+  { to: '/piste', label: 'Piste' },
+  { to: '/piloti', label: 'Piloti' }
 ]
 
 export function TopBar() {
   const refreshing = useData((s) => s.refreshing)
   const loadedAt = useData((s) => s.loadedAt)
   const load = useData((s) => s.load)
+  const openPalette = useUi((s) => s.setPaletteOpen)
+  const { pathname } = useLocation()
+  const activeTo = NAV.filter((n) => (n.to === '/' ? pathname === '/' : pathname.startsWith(n.to))).map((n) => n.to)[0]
+
   return (
-    <header className="flex h-14 shrink-0 items-center gap-8 border-b border-ink-800 px-8">
-      <div className="flex items-center gap-2.5">
-        <img src={logoUrl} alt="" className="h-6 w-6" />
-        <span className="text-[14px] font-semibold tracking-[-0.01em]">LMU Lap Tracker</span>
+    <header className="flex h-14 shrink-0 items-center gap-6 px-6">
+      <div className="flex items-center gap-2.5 pr-2">
+        <img src={logoUrl} alt="" className="h-7 w-7" />
+        <span className="display text-[17px] font-bold tracking-[0.01em]">LMU Lap Tracker</span>
       </div>
-      <nav className="flex h-full items-stretch gap-6">
-        {NAV.map((n) => (
-          <NavLink
-            key={n.to}
-            to={n.to}
-            end={n.end}
-            className={({ isActive }) =>
-              `relative flex items-center text-[14px] transition-colors ${
-                isActive ? 'text-fg after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:rounded-full after:bg-fg' : 'text-muted hover:text-fg'
-              }`
-            }
-          >
-            {n.label}
-          </NavLink>
-        ))}
+      <nav className="flex items-center gap-1">
+        {NAV.map((n) => {
+          const active = n.to === activeTo
+          return (
+            <NavLink key={n.to} to={n.to} className={`relative rounded-full px-3.5 py-1.5 text-[14px] transition-colors ${active ? 'text-fg' : 'text-muted hover:text-fg'}`}>
+              {active && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-white/[0.08]" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+              <span className="relative">{n.label}</span>
+            </NavLink>
+          )
+        })}
       </nav>
-      <div className="ml-auto flex items-center gap-1">
-        {loadedAt && (
-          <span className="mr-2 text-[12px] text-faint">{refreshing ? 'Aggiornamento…' : `Aggiornato alle ${fmtTime(loadedAt)}`}</span>
-        )}
+      <div className="ml-auto flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => openPalette(true)}
+          className="flex h-9 w-[280px] items-center gap-2.5 rounded-full bg-white/[0.05] px-3.5 text-[13px] text-faint transition-colors hover:bg-white/[0.08] hover:text-muted"
+        >
+          <Search size={15} />
+          <span className="flex-1 text-left">Cerca piste, auto, piloti…</span>
+          <kbd>Ctrl K</kbd>
+        </button>
         <button
           type="button"
           onClick={() => void load({ silent: true })}
           disabled={refreshing}
-          title="Aggiorna"
+          title={loadedAt ? `Aggiornato alle ${fmtTime(loadedAt)}` : 'Aggiorna'}
           aria-label="Aggiorna"
-          className="grid h-8 w-8 place-items-center rounded-lg text-muted transition-colors hover:bg-ink-850 hover:text-fg disabled:opacity-50"
+          className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-white/[0.06] hover:text-fg disabled:opacity-60"
         >
           <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
         </button>
@@ -55,9 +63,7 @@ export function TopBar() {
           to="/impostazioni"
           title="Impostazioni"
           aria-label="Impostazioni"
-          className={({ isActive }) =>
-            `grid h-8 w-8 place-items-center rounded-lg transition-colors hover:bg-ink-850 hover:text-fg ${isActive ? 'bg-ink-850 text-fg' : 'text-muted'}`
-          }
+          className={({ isActive }) => `grid h-9 w-9 place-items-center rounded-full transition-colors hover:bg-white/[0.06] hover:text-fg ${isActive ? 'bg-white/[0.08] text-fg' : 'text-muted'}`}
         >
           <Settings size={16} />
         </NavLink>

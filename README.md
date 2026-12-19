@@ -18,16 +18,23 @@ Il percorso si cambia in **Impostazioni** (pulsante "Scegli cartella"). Quando L
 
 ## Pagine
 
-In alto ci sono quattro voci: **Panoramica**, **Sessioni**, **Piste** e **Piloti**. Le impostazioni si aprono con l'icona a destra.
+In alto ci sono cinque voci: **Panoramica**, **Sessioni**, **Garage**, **Piste** e **Piloti**. Le impostazioni si aprono con l'icona a destra.
+
+**Cerca tutto con Ctrl+K** (o col campo "Cerca" in alto): piste, auto, piloti, sessioni e azioni, scegliendo con le frecce e Invio.
+
+**Stai guardando**: sotto la barra in alto scegli Classe → Auto → Pista. La scelta vale in tutte le pagine (panoramica, sessioni, garage, piste, piloti) e resta salvata alla riapertura. "Azzera" la toglie.
 
 | Pagina | Cosa mostra |
 |---|---|
-| **Panoramica** | L'ultima sessione con il giro migliore in grande, le sessioni recenti, i record battuti e le piste più guidate |
-| **Sessioni** | Tutte le sessioni con la tua posizione in classe, filtri (tipo, pista, auto, classe, periodo) e ordinamento per colonna |
-| **Dettaglio sessione** | Classifica con tutti i piloti (distacchi, giro migliore, settori, passo, soste, posizioni guadagnate), giro migliore e settori, giro ideale, passo, costanza, limiti della pista, un grafico a scelta (tempi, settori, gomme, carburante, posizione) e la tabella dei giri |
-| **Piste** | Elenco delle piste con il record. Nella pagina di una pista scegli l'auto e vedi record, migliori settori, andamento del giro migliore, dove migliorare, passo e costanza, dove ti piazzi tra i piloti incontrati online e la classifica dei tuoi tempi |
+| **Panoramica** | L'ultima sessione in grande con la mappa della pista, i numeri degli ultimi 30 giorni confrontati con i 30 precedenti, le sessioni recenti, i record battuti, le tue auto e le piste più guidate |
+| **Sessioni** | Tutte le sessioni con mappa, posizione in classe, tipo e periodo; ordinamento per colonna |
+| **Dettaglio sessione** | Giro migliore e settori, giro ideale, passo, costanza, risultato e mappa; schede **Riepilogo** (condizioni, limiti della pista, grafico a scelta), **Classifica** (tutti i piloti) e **Giri** |
+| **Garage** | Le auto guidate, raggruppate per classe, con numero di gara, sessioni, km, ore e piste. Ogni auto ha la sua pagina con il record su ogni pista e le sessioni recenti |
+| **Piste** | Le piste con la mappa del tracciato e il record. Nella pagina di una pista scegli l'auto e trovi il record con i settori, e le schede **Andamento** (giro migliore nel tempo, dove migliorare, passo e costanza), **Le tue sessioni** e **Tra i piloti incontrati** |
 | **Piloti** | I piloti incontrati online: in quante gare hai chiuso davanti, chi va più forte sul giro, distacco tipico; per ognuno l'elenco delle sessioni insieme |
 | **Impostazioni** | Cartella dei risultati, nome del pilota, file ignorati |
+
+Le mappe dei tracciati vengono da OpenStreetMap (© OpenStreetMap contributors) e sono incluse nell'app: le varianti di alcune piste sono indicative.
 
 ### Colori dei tempi
 
@@ -50,12 +57,12 @@ npm run release        # typecheck + build + eseguibile + collegamento sul Deskt
 
 Dopo una modifica al codice basta `npm run release`: ricompila `release/win-unpacked/LMU Lap Tracker.exe` e aggiorna il collegamento sul Desktop.
 
-Altri comandi: `npm run build` (solo build in `out/`), `npm run dist` (build + eseguibile), `npm run shortcut` (solo collegamento), `npm run icons` (rigenera `build/icon.png` e `build/icon.ico` da `build/icon.svg`).
+Altri comandi: `npm run build` (solo build in `out/`), `npm run tracks` (riscarica le mappe da OpenStreetMap: unico comando che va in rete), `npm run dist` (build + eseguibile), `npm run shortcut` (solo collegamento), `npm run icons` (rigenera `build/icon.png` e `build/icon.ico` da `build/icon.svg`).
 
 Impostazioni e log dell'app: `%APPDATA%\LMU Lap Tracker\` (`settings.json`, `logs\main.log`).
 
 ## Stack
 
-Electron + electron-vite, React 19 + TypeScript, Tailwind CSS 4, Recharts, lucide-react, react-router (HashRouter), zustand, electron-builder. Font Inter incluso nel progetto (@fontsource), con cifre tabellari per i tempi.
+Electron + electron-vite, React 19 + TypeScript, Tailwind CSS 4, Recharts, motion, lucide-react, react-router (HashRouter), zustand, electron-builder. Font Inter e Saira inclusi nel progetto (@fontsource).
 
 I dettagli tecnici (architettura, API del preload, definizioni dei calcoli) sono in [CLAUDE.md](CLAUDE.md).

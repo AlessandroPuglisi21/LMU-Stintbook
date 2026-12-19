@@ -26,7 +26,7 @@ export function PositionChart({ rows, fieldSize }: { rows: PositionRow[]; fieldS
           }}
         />
         <Line type="stepAfter" dataKey="position" stroke={C.accent} strokeWidth={2} dot={{ r: 3, fill: C.accent, stroke: C.surface, strokeWidth: 1.5 }}
-          activeDot={{ r: 5, stroke: C.surface, strokeWidth: 2 }} isAnimationActive={false} connectNulls />
+          activeDot={{ r: 5, stroke: C.surface, strokeWidth: 2 }} animationDuration={700} connectNulls />
       </LineChart>
     </ChartBox>
   )

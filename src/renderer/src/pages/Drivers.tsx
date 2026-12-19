@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { useData } from '../store/data'
 import { useUi, type DriverSortKey } from '../store/ui'
 import { buildRivals, type Rival } from '../lib/field'
+import { filterContext, hasContext } from '../lib/context'
 import { fmtDate, plural } from '../lib/format'
 import { driverPath } from '../lib/routes'
 import { Page } from '../components/Page'
@@ -49,7 +50,9 @@ export default function Drivers() {
   const setSort = useUi((s) => s.setDriverSort)
   const navigate = useNavigate()
 
-  const rivals = useMemo(() => buildRivals(mine, playerName), [mine, playerName])
+  const ctx = useUi((s) => s.ctx)
+  const scoped = useMemo(() => filterContext(mine, ctx), [mine, ctx])
+  const rivals = useMemo(() => buildRivals(scoped, playerName), [scoped, playerName])
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
     const dir = sort.dir === 'asc' ? 1 : -1
@@ -58,12 +61,12 @@ export default function Drivers() {
       .sort((a, b) => compare(a, b, sort.key) * dir || b.meetings.length - a.meetings.length || b.last - a.last)
   }, [rivals, query, sort])
 
-  const onlineSessions = mine.filter((m) => m.session.setting === 'Multiplayer').length
+  const onlineSessions = scoped.filter((m) => m.session.setting === 'Multiplayer').length
 
   return (
     <Page
       title="Piloti"
-      subtitle={`${plural(rivals.length, 'pilota incontrato', 'piloti incontrati')} online in ${plural(onlineSessions, 'sessione', 'sessioni')}. I confronti contano solo chi era nella tua classe.`}
+      subtitle={`${plural(rivals.length, 'pilota incontrato', 'piloti incontrati')} online in ${plural(onlineSessions, 'sessione', 'sessioni')}${hasContext(ctx) ? ' con la scelta in alto' : ''}. I confronti contano solo chi era nella tua classe.`}
       actions={
         <label className="w-64">
           <span className="sr-only">Cerca un pilota</span>

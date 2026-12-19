@@ -24,6 +24,13 @@ import { LapTime } from '../components/Time'
 import { Segmented } from '../components/Segmented'
 import { EmptyState } from '../components/EmptyState'
 import { Standings } from '../components/Standings'
+import { TrackMap } from '../components/TrackMap'
+import { NumberPanel } from '../components/NumberPanel'
+import { Glow } from '../components/Motion'
+import { Tabs } from '../components/Tabs'
+import { mapOf } from '../lib/catalog'
+import { classInfo } from '../lib/classes'
+import { carPath } from '../lib/routes'
 import { LapTimesChart, type LapPoint } from '../charts/LapTimesChart'
 import { SectorDeltaChart, type SectorRow } from '../charts/SectorDeltaChart'
 import { MultiLineChart, type MultiRow } from '../charts/MultiLineChart'
@@ -92,7 +99,8 @@ function Summary({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined
   const worst = gaps.reduce<number>((acc, g, i) => (g !== null && g > (gaps[acc] ?? -1) ? i : acc), 0)
 
   return (
-    <section className="grid grid-cols-[minmax(0,1fr)_minmax(0,380px)] items-end gap-12">
+    <section className="surface relative isolate grid grid-cols-[minmax(0,1fr)_minmax(0,330px)_280px] items-center gap-10 overflow-hidden p-8">
+      <Glow color={classInfo(ms.carClass).color} />
       <HeroLap label="Giro migliore" time={ms.bestTime} color={isPb ? 'pb' : best ? 'best' : 'none'} sectors={sectors} sectorColors={colors} note={note} />
       <div className="grid grid-cols-2 gap-x-8 gap-y-6 pb-1">
         <Figure
@@ -133,6 +141,9 @@ function Summary({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined
           <Figure label="Giri" value={ms.laps.length} note={`${ms.validLaps.length} con tempo`} />
         )}
       </div>
+      <div className="grid place-items-center">
+        <TrackMap {...mapOf(ms)} size={260} weight={3.5} glow={classInfo(ms.carClass).color} />
+      </div>
     </section>
   )
 }
@@ -143,7 +154,7 @@ function Facts({ ms }: { ms: MySession }) {
   const strikeLaps = [...new Set(strikes.map((t) => t.lap))].sort((a, b) => a - b)
   const kinds = [...new Set(strikes.map(tlLabel))]
   return (
-    <section className="grid grid-cols-3 gap-12 border-t border-ink-800 pt-6 text-[13px]">
+    <section className="grid grid-cols-3 gap-12 text-[13px]">
       <div>
         <div className="text-faint">Sessione</div>
         <p className="mt-1 text-fg/90">
@@ -308,7 +319,6 @@ function LapTable({ ms, combo }: { ms: MySession; combo: ComboRecords | undefine
 
   return (
     <Section
-      title="Giri"
       aside={
         <span className="flex items-center gap-4 text-[12px]">
           <span className="t-pb">record</span>
@@ -389,6 +399,7 @@ export default function SessionDetail() {
   const ms = useData((s) => s.byId.get(decodeURIComponent(id)))
   const combo = useData((s) => (ms ? s.combos.get(ms.key) : undefined))
   const back = { to: '/sessioni', label: 'Sessioni' }
+  const [tab, setTab] = useState<'riepilogo' | 'classifica' | 'giri'>('riepilogo')
 
   if (!ms) {
     return (
@@ -404,11 +415,14 @@ export default function SessionDetail() {
   return (
     <Page
       back={back}
+      lead={<NumberPanel number={ms.me.carNumber} carClass={ms.carClass} size="lg" />}
       title={`${SESSION_TYPE_LABEL[ms.type]} a ${ms.track}`}
       subtitle={
         <span className="flex flex-wrap items-center gap-x-1.5">
           <span>{fmtDateLong(ms.date)}.</span>
-          <span className="text-fg">{ms.car}</span>
+          <Link to={carPath(ms.car)} className="text-fg hover:underline">
+            {ms.car}
+          </Link>
           <ClassBadge carClass={ms.carClass} className="ml-1" />
         </span>
       }
@@ -418,13 +432,27 @@ export default function SessionDetail() {
         </Link>
       }
     >
+      <Summary ms={ms} combo={combo} />
       <div className="flex flex-col gap-8">
-        <Summary ms={ms} combo={combo} />
-        <Facts ms={ms} />
+        <Tabs
+          label="Sezioni della sessione"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'riepilogo', label: 'Riepilogo' },
+            { value: 'classifica', label: 'Classifica', count: s.drivers.filter((d) => d.laps.length > 0).length },
+            { value: 'giri', label: 'Giri', count: ms.laps.length }
+          ]}
+        />
+        {tab === 'riepilogo' && (
+          <>
+            <Facts ms={ms} />
+            <Charts ms={ms} combo={combo} />
+          </>
+        )}
+        {tab === 'classifica' && <Standings ms={ms} />}
+        {tab === 'giri' && <LapTable ms={ms} combo={combo} />}
       </div>
-      <Standings ms={ms} />
-      <Charts ms={ms} combo={combo} />
-      <LapTable ms={ms} combo={combo} />
       <p className="-mt-6 text-[12px] text-faint">
         {s.trackEvent ? `${s.trackEvent}. ` : ''}
         {ms.me.teamName ? `${ms.me.teamName}${ms.me.carNumber ? ` #${ms.me.carNumber}` : ''}. ` : ''}File {s.fileName}, versione del gioco{' '}

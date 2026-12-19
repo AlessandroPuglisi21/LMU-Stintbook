@@ -2,35 +2,40 @@
 
 @theme {
   --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Saira Variable', 'Inter Variable', system-ui, sans-serif;
 
-  /* Asfalto di sera: grigio carbone con una punta di blu, niente nero puro */
-  --color-ink-950: #17191e;
-  --color-ink-900: #1c1f25;
-  --color-ink-850: #21252c;
-  --color-ink-800: #272b33;
-  --color-ink-700: #30353e;
-  --color-ink-600: #3d434e;
+  /* Notte in pista: ardesia con una punta di blu, superfici che salgono di un tono alla volta */
+  --color-ink-950: #0f131a;
+  --color-ink-900: #151b24;
+  --color-ink-850: #1a212c;
+  --color-ink-800: #212a36;
+  --color-ink-700: #2b3544;
+  --color-ink-600: #3a4657;
+  --color-ink-500: #52607a;
 
-  --color-fg: #eceef1;
-  --color-muted: #959dab;
-  --color-faint: #687180;
+  --color-fg: #eef1f5;
+  --color-muted: #9aa5b6;
+  --color-faint: #6b788c;
 
-  /* L'unico colore: quello della torre dei tempi */
+  /* Selezione e interazione: il bianco-azzurro dei fari, usato con parsimonia */
+  --color-glow: #cfe3ff;
+
+  /* Torre dei tempi */
   --color-pb: #b07bff;
   --color-best: #3fd68e;
   --color-slower: #f2c94c;
   --color-danger: #f0616d;
 
-  --animate-rise: rise 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  --animate-toast: toast-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-toast: toast-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
 
-  @keyframes rise {
-    from { opacity: 0; transform: translateY(4px); }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
     to { opacity: 1; transform: none; }
   }
-  @keyframes toast-in {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: none; }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
   }
 }
 
@@ -52,9 +57,9 @@
     overflow: hidden;
   }
   :focus-visible {
-    outline: 2px solid var(--color-fg);
+    outline: 2px solid var(--color-glow);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 6px;
   }
   ::-webkit-scrollbar {
     width: 10px;
@@ -64,6 +69,9 @@
     background: var(--color-ink-700);
     border-radius: 10px;
     border: 3px solid var(--color-ink-950);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink-600);
   }
   ::-webkit-scrollbar-track {
     background: transparent;
@@ -75,17 +83,23 @@
 }
 
 @layer components {
-  /* Tempi e numeri: Inter con cifre tabellari, così restano allineati */
   .num {
     font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum', 'cv11';
   }
-  /* Il tempo in evidenza: grande, pesante, stretto */
+  /* Titoli e numeri grandi: Saira stretta, il carattere dei pannelli e dei cartelli di pista */
+  .display {
+    font-family: var(--font-display);
+    font-stretch: 88%;
+    letter-spacing: -0.01em;
+  }
   .time-xl {
+    font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
-    font-weight: 650;
-    letter-spacing: -0.035em;
-    line-height: 0.95;
+    font-stretch: 92%;
+    font-weight: 640;
+    letter-spacing: -0.02em;
+    line-height: 0.9;
   }
   .t-pb { color: var(--color-pb); }
   .t-best { color: var(--color-best); }
@@ -94,7 +108,7 @@
   .link {
     color: var(--color-fg);
     text-decoration: underline;
-    text-decoration-color: var(--color-ink-600);
+    text-decoration-color: var(--color-ink-500);
     text-underline-offset: 3px;
     transition: text-decoration-color 0.15s;
   }
@@ -102,7 +116,20 @@
     text-decoration-color: var(--color-fg);
   }
 
-  /* Tabelle stile foglio dei tempi: righe sottili, niente box */
+  /* Superficie: un tono sopra il fondo, con il filo di luce in alto delle vetrine dei box */
+  .surface {
+    background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.01)), var(--color-ink-900);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 1px rgb(255 255 255 / 0.035);
+    border-radius: 16px;
+  }
+  .surface-hover {
+    transition: background-color 0.2s, box-shadow 0.2s, transform 0.2s;
+  }
+  .surface-hover:hover {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 1px rgb(255 255 255 / 0.08), 0 18px 40px -24px rgb(0 0 0 / 0.9);
+  }
+
+  /* Tabelle stile foglio dei tempi */
   .sheet {
     width: 100%;
     font-size: 13px;
@@ -116,33 +143,48 @@
   }
   .sheet td {
     padding: 9px 12px;
-    border-top: 1px solid var(--color-ink-800);
+    border-top: 1px solid rgb(255 255 255 / 0.05);
     white-space: nowrap;
   }
   .sheet tbody tr.row-link {
     cursor: pointer;
   }
+  .sheet tbody tr.row-link td {
+    transition: background-color 0.12s;
+  }
   .sheet tbody tr.row-link:hover td,
   .sheet tbody tr.row-link:focus-visible td {
-    background: var(--color-ink-900);
+    background: rgb(255 255 255 / 0.035);
   }
-  .sheet tbody tr.row-link:hover td:first-child {
-    border-radius: 6px 0 0 6px;
+  .sheet tbody tr.row-link:hover td:first-child,
+  .sheet tbody tr.me-row td:first-child {
+    border-radius: 8px 0 0 8px;
   }
-  .sheet tbody tr.row-link:hover td:last-child {
-    border-radius: 0 6px 6px 0;
+  .sheet tbody tr.row-link:hover td:last-child,
+  .sheet tbody tr.me-row td:last-child {
+    border-radius: 0 8px 8px 0;
   }
-  /* La mia riga nelle classifiche con gli altri piloti */
   .sheet tbody tr.me-row td {
-    background: var(--color-ink-850);
+    background: rgb(207 227 255 / 0.07);
     color: var(--color-fg);
     font-weight: 550;
   }
-  .sheet tbody tr.me-row td:first-child {
-    border-radius: 6px 0 0 6px;
+
+  .skeleton {
+    background: linear-gradient(90deg, var(--color-ink-850) 0%, var(--color-ink-800) 50%, var(--color-ink-850) 100%);
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+    border-radius: 8px;
   }
-  .sheet tbody tr.me-row td:last-child {
-    border-radius: 0 6px 6px 0;
+
+  kbd {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--color-ink-800);
+    box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.4);
+    color: var(--color-muted);
   }
 }
 

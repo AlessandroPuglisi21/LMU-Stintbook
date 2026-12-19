@@ -102,7 +102,6 @@ export function Standings({ ms }: { ms: MySession }) {
 
   return (
     <Section
-      title="Classifica"
       aside={
         multiClass ? (
           <Segmented

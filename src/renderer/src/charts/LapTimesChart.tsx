@@ -82,7 +82,7 @@ export function LapTimesChart({ laps, pb, sessionBest }: { laps: LapPoint[]; pb:
             }}
           />
           <Line type="linear" dataKey="plot" stroke={C.accent} strokeOpacity={0.35} strokeWidth={2} dot={<LapDot />}
-            activeDot={{ r: 6, fill: C.accent, stroke: C.surface, strokeWidth: 2 }} connectNulls={false} isAnimationActive={false} />
+            activeDot={{ r: 6, fill: C.accent, stroke: C.surface, strokeWidth: 2 }} connectNulls={false} animationDuration={700} />
         </LineChart>
       </ChartBox>
     </div>

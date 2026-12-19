@@ -55,7 +55,7 @@ export function MultiLineChart({ rows, series, yFormatter, valueFormatter, domai
           />
           {series.map((s) => (
             <Line key={s.key} dataKey={s.key} name={s.label} stroke={s.color} strokeWidth={2} type="linear"
-              dot={dots ? { r: 3.5, fill: s.color, stroke: C.surface, strokeWidth: 1.5 } : false} activeDot={{ r: 5, stroke: C.surface, strokeWidth: 2 }} connectNulls isAnimationActive={false} />
+              dot={dots ? { r: 3.5, fill: s.color, stroke: C.surface, strokeWidth: 1.5 } : false} activeDot={{ r: 5, stroke: C.surface, strokeWidth: 2 }} connectNulls animationDuration={700} />
           ))}
         </LineChart>
       </ChartBox>

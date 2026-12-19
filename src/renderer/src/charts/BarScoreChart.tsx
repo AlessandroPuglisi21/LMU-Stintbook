@@ -24,7 +24,7 @@ export function BarScoreChart({ rows, xFormatter }: { rows: ScoreRow[]; xFormatt
             return <TipBox title={r.title} rows={[{ label: 'Costanza', value: r.value === null ? '—' : `${r.value}/100` }]} note={r.detail} />
           }}
         />
-        <Bar dataKey="value" fill={C.bar} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+        <Bar dataKey="value" fill={C.bar} radius={[4, 4, 0, 0]} maxBarSize={28} animationDuration={700} />
       </BarChart>
     </ChartBox>
   )

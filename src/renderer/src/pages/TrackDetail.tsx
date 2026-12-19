@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { useData } from '../store/data'
 import {
@@ -19,7 +19,12 @@ import { fmtDate, fmtDateShort, fmtDelta, fmtLength, SESSION_TYPE_LABEL, session
 import { sessionPath } from '../lib/routes'
 import { Page } from '../components/Page'
 import { Panel, Section } from '../components/Section'
-import { Select, type SelectGroup } from '../components/Select'
+import { CarPicker, ALL_CARS, CLASS_PREFIX } from '../components/CarPicker'
+import { TrackMap } from '../components/TrackMap'
+import { Glow } from '../components/Motion'
+import { Tabs } from '../components/Tabs'
+import { carSummaries } from '../lib/catalog'
+import { useUi } from '../store/ui'
 import { Figure } from '../components/Figure'
 import { HeroLap } from '../components/HeroLap'
 import { ClassBadge, TypeLabel } from '../components/Badges'
@@ -33,8 +38,7 @@ import { MultiLineChart, type MultiRow } from '../charts/MultiLineChart'
 import { BarScoreChart, type ScoreRow } from '../charts/BarScoreChart'
 import { niceDomain, SERIES } from '../charts/common'
 
-const ALL = 'tutte'
-const CLASS_PREFIX = 'classe:'
+const ALL = ALL_CARS
 
 /** Andamento nel tempo per una combinazione pista + auto. */
 function Progress({ combo }: { combo: ComboRecords }) {
@@ -129,28 +133,27 @@ function Progress({ combo }: { combo: ComboRecords }) {
   )
 }
 
+type TabKey = 'andamento' | 'sessioni' | 'piloti'
+
 export default function TrackDetail() {
   const { track: trackParam = '' } = useParams()
   const track = decodeURIComponent(trackParam)
   const all = useData((s) => s.mine)
   const combos = useData((s) => s.combos)
+  const ctx = useUi((s) => s.ctx)
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
+  const [tab, setTab] = useState<TabKey | null>(null)
 
   const onTrack = useMemo(() => all.filter((m) => m.track === track), [all, track])
+  const carStats = useMemo(
+    () => carSummaries(onTrack).map((c) => ({ car: c.car, carClass: c.carClass, number: c.number, sessions: c.sessions.length })).sort((a, b) => b.sessions - a.sessions),
+    [onTrack]
+  )
 
-  // Auto più usata su questa pista: è la scelta predefinita, così i progressi si vedono subito.
-  const carStats = useMemo(() => {
-    const m = new Map<string, { car: string; carClass: string; n: number }>()
-    for (const s of onTrack) {
-      const e = m.get(s.car) ?? { car: s.car, carClass: s.carClass, n: 0 }
-      e.n++
-      m.set(s.car, e)
-    }
-    return [...m.values()].sort((a, b) => b.n - a.n)
-  }, [onTrack])
-
-  const selection = params.get('auto') ?? carStats[0]?.car ?? ALL
+  // Scelta: link con ?auto, poi il contesto in alto (auto o classe), poi l'auto più usata qui.
+  const ctxChoice = ctx.car && carStats.some((c) => c.car === ctx.car) ? ctx.car : ctx.carClass && carStats.some((c) => c.carClass === ctx.carClass) ? CLASS_PREFIX + ctx.carClass : null
+  const selection = params.get('auto') ?? ctxChoice ?? carStats[0]?.car ?? ALL
   const selectedClass = selection.startsWith(CLASS_PREFIX) ? selection.slice(CLASS_PREFIX.length) : null
   const selectedCar = selection !== ALL && !selectedClass ? selection : null
 
@@ -164,7 +167,6 @@ export default function TrackDetail() {
   const pace = useMemo(() => bestRacePace(filtered), [filtered])
   const combo = selectedCar ? combos.get(comboKey(track, selectedCar)) : undefined
   const back = { to: '/piste', label: 'Piste' }
-  // Classe per il confronto con gli altri: quella dell'auto scelta, o la più usata qui.
   const rankClass = selectedClass ?? carStats.find((c) => c.car === selectedCar)?.carClass ?? carStats[0]?.carClass ?? null
 
   if (onTrack.length === 0) {
@@ -175,136 +177,148 @@ export default function TrackDetail() {
     )
   }
 
-  const classes = [...new Set(carStats.map((c) => c.carClass))].sort((a, b) => classInfo(a).order - classInfo(b).order)
-  const groups: SelectGroup[] = [
-    { label: 'Insieme', options: [{ value: ALL, label: 'Tutte le auto' }, ...classes.map((c) => ({ value: CLASS_PREFIX + c, label: `Tutte le ${classInfo(c).label}` }))] },
-    ...classes.map((c) => ({
-      label: classInfo(c).label,
-      options: carStats.filter((s) => s.carClass === c).map((s) => ({ value: s.car, label: `${s.car} (${s.n})` }))
-    }))
-  ]
-
   const top = board[0]
   const topSectors = top ? SECTORS.map((i) => sectorOf(top.lap, i)) : [null, null, null]
   const topColors: TimingColor[] = SECTORS.map((i) => (topSectors[i] !== null && sectors[i]?.time === topSectors[i] ? 'pb' : 'none'))
   const mixedCars = !selectedCar && new Set(sectors.map((s) => s?.car)).size > 1
-  const venue = onTrack[0].session.trackVenue
+  const first = onTrack[0].session
+  const glow = rankClass ? classInfo(rankClass).color : null
+  const canProgress = Boolean(combo && combo.sessions.length >= 2)
+  const activeTab: TabKey = tab ?? (canProgress ? 'andamento' : 'sessioni')
 
   return (
     <Page
       back={back}
+      glow={glow}
       title={track}
-      subtitle={`${venue !== track ? `${venue}, ` : ''}${fmtLength(onTrack[0].session.trackLength)}. ${onTrack.length} sessioni su questa pista.`}
-      actions={
-        <Select
-          className="w-72"
-          label="Auto"
-          value={selection}
-          groups={groups}
-          onChange={(v) => setParams({ auto: v }, { replace: true })}
-        />
-      }
+      subtitle={`${first.trackVenue !== track ? `${first.trackVenue}, ` : ''}${fmtLength(first.trackLength)}. ${onTrack.length} sessioni su questa pista.`}
+      actions={<CarPicker value={selection} cars={carStats} onChange={(v) => setParams({ auto: v }, { replace: true })} />}
     >
       {board.length === 0 ? (
         <EmptyState title="Nessun giro valido con questa scelta">Prova con un'altra auto o con tutte le auto.</EmptyState>
       ) : (
-        <section className="grid grid-cols-[minmax(0,1fr)_minmax(0,420px)] items-end gap-12">
-          <HeroLap
-            label={selectedCar ? `Il tuo record con ${selectedCar}` : 'Il tuo record su questa pista'}
-            time={top?.time ?? null}
-            color="pb"
-            sectors={topSectors}
-            sectorColors={topColors}
-            note={top ? `${selectedCar ? '' : `${top.session.car}, `}${SESSION_TYPE_LABEL[top.session.type].toLowerCase()} del ${fmtDate(top.session.date)}` : null}
-          />
-          <div className="grid grid-cols-3 gap-x-6 gap-y-6 pb-1">
-            {sectors.map((s, i) => (
+        <section className="surface relative isolate grid grid-cols-[minmax(0,1fr)_400px] items-center gap-10 overflow-hidden p-8">
+          <Glow color={glow} />
+          <div className="min-w-0">
+            <HeroLap
+              label={selectedCar ? `Il tuo record con ${selectedCar}` : selectedClass ? `Il tuo record con le ${classInfo(selectedClass).label}` : 'Il tuo record su questa pista'}
+              time={top?.time ?? null}
+              color="pb"
+              sectors={topSectors}
+              sectorColors={topColors}
+              note={top ? `${selectedCar ? '' : `${top.session.car}, `}${SESSION_TYPE_LABEL[top.session.type].toLowerCase()} del ${fmtDate(top.session.date)}` : null}
+            />
+            <div className="mt-8 grid grid-cols-3 gap-x-6 gap-y-5 border-t border-white/[0.06] pt-6">
+              {sectors.map((s, i) => (
+                <Figure
+                  key={i}
+                  label={`Miglior settore ${i + 1}`}
+                  value={<LapTime value={s?.time} color={s ? 'pb' : 'none'} />}
+                  note={s ? `${fmtDateShort(s.date)}${mixedCars ? `, ${s.car}` : ''}` : undefined}
+                />
+              ))}
               <Figure
-                key={i}
-                label={`Miglior settore ${i + 1}`}
-                value={<LapTime value={s?.time} color={s ? 'pb' : 'none'} />}
-                note={s ? `${fmtDateShort(s.date)}${mixedCars ? `, ${s.car}` : ''}` : undefined}
+                label="Giro ideale"
+                value={<LapTime value={ideal} />}
+                note={mixedCars ? 'Mescola auto diverse' : ideal !== null && top ? `${fmtDelta(ideal - top.time)} sul record` : undefined}
               />
-            ))}
-            <Figure
-              label="Giro ideale"
-              value={<LapTime value={ideal} />}
-              note={mixedCars ? 'Mescola auto diverse' : ideal !== null && top ? `${fmtDelta(ideal - top.time)} sul record` : undefined}
-            />
-            <Figure
-              label="Miglior passo gara"
-              value={<LapTime value={pace?.paceMean} />}
-              note={pace ? `${fmtDateShort(pace.date)}${selectedCar ? '' : `, ${pace.car}`}` : 'Nessuna gara con 3 giri puliti'}
-            />
-            <Figure label="Sessioni" value={filtered.length} note={`${filtered.reduce((a, s) => a + s.validLaps.length, 0)} giri con tempo`} />
+              <Figure
+                label="Miglior passo gara"
+                value={<LapTime value={pace?.paceMean} />}
+                note={pace ? `${fmtDateShort(pace.date)}${selectedCar ? '' : `, ${pace.car}`}` : 'Nessuna gara con 3 giri puliti'}
+              />
+              <Figure label="Sessioni" value={filtered.length} note={`${filtered.reduce((a, s) => a + s.validLaps.length, 0)} giri con tempo`} />
+            </div>
+          </div>
+          <div className="grid place-items-center">
+            <TrackMap venue={first.trackVenue} course={track} length={first.trackLength} size={360} weight={4} glow={glow} />
           </div>
         </section>
       )}
 
-      {combo && combo.sessions.length >= 2 && <Progress combo={combo} />}
-      {!selectedCar && board.length > 0 && (
-        <p className="-mt-4 text-[13px] text-muted">Scegli un'auto in alto a destra per vedere come stai migliorando sessione dopo sessione.</p>
-      )}
-
-      {rankClass && <TrackRanking track={track} carClass={rankClass} />}
-
       {board.length > 0 && (
-        <Section title="Classifica dei tuoi tempi" aside="Il giro migliore di ogni sessione, dal più veloce">
-          <div className="-mx-3">
-            <table className="sheet">
-              <thead>
-                <tr>
-                  <th className="w-12 text-left">Pos.</th>
-                  <th className="text-right">Tempo</th>
-                  <th className="text-right">Distacco</th>
-                  <th className="text-right">S1</th>
-                  <th className="text-right">S2</th>
-                  <th className="text-right">S3</th>
-                  {!selectedCar && <th className="text-left">Auto</th>}
-                  {!selectedCar && <th className="text-left">Classe</th>}
-                  <th className="text-left">Tipo</th>
-                  <th className="text-right">Data</th>
-                </tr>
-              </thead>
-              <tbody>
-                {board.map((r, idx) => (
-                  <tr
-                    key={r.session.id}
-                    tabIndex={0}
-                    className="row-link"
-                    onClick={() => navigate(sessionPath(r.session.id))}
-                    onKeyDown={(e) => e.key === 'Enter' && navigate(sessionPath(r.session.id))}
-                  >
-                    <td className="num text-muted">{idx + 1}</td>
-                    <td className="text-right">
-                      <LapTime value={r.time} color={idx === 0 ? 'pb' : 'none'} className="font-semibold" />
-                    </td>
-                    <td className="num text-right text-muted">{idx === 0 ? '' : fmtDelta(r.delta)}</td>
-                    {SECTORS.map((i) => {
-                      const v = sectorOf(r.lap, i)
-                      const isBest = v !== null && sectors[i]?.time === v
-                      return (
-                        <td key={i} className="text-right">
-                          <LapTime value={v} color={isBest ? 'pb' : 'none'} className={isBest ? '' : 'text-muted'} />
+        <div className="flex flex-col gap-8">
+          <Tabs
+            label="Sezioni della pista"
+            value={activeTab}
+            onChange={setTab}
+            options={[
+              { value: 'andamento', label: 'Andamento' },
+              { value: 'sessioni', label: 'Le tue sessioni', count: board.length },
+              { value: 'piloti', label: 'Tra i piloti incontrati' }
+            ]}
+          />
+
+          {activeTab === 'andamento' &&
+            (combo && canProgress ? (
+              <Progress combo={combo} />
+            ) : (
+              <EmptyState title={selectedCar ? 'Serve almeno un\'altra sessione con questa auto' : 'Scegli un\'auto'}>
+                {selectedCar ? 'L\'andamento compare dalla seconda sessione.' : 'L\'andamento si calcola per una sola auto: sceglila in alto a destra.'}
+              </EmptyState>
+            ))}
+
+          {activeTab === 'piloti' && (rankClass ? <TrackRanking track={track} carClass={rankClass} /> : null)}
+
+          {activeTab === 'sessioni' && (
+            <Section aside="Il giro migliore di ogni sessione, dal più veloce">
+              <div className="-mx-3">
+                <table className="sheet">
+                  <thead>
+                    <tr>
+                      <th className="w-12 text-left">Pos.</th>
+                      <th className="text-right">Tempo</th>
+                      <th className="text-right">Distacco</th>
+                      <th className="text-right">S1</th>
+                      <th className="text-right">S2</th>
+                      <th className="text-right">S3</th>
+                      {!selectedCar && <th className="text-left">Auto</th>}
+                      {!selectedCar && <th className="text-left">Classe</th>}
+                      <th className="text-left">Tipo</th>
+                      <th className="text-right">Data</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {board.map((r, idx) => (
+                      <tr
+                        key={r.session.id}
+                        tabIndex={0}
+                        className="row-link"
+                        onClick={() => navigate(sessionPath(r.session.id))}
+                        onKeyDown={(e) => e.key === 'Enter' && navigate(sessionPath(r.session.id))}
+                      >
+                        <td className="num text-muted">{idx + 1}</td>
+                        <td className="text-right">
+                          <LapTime value={r.time} color={idx === 0 ? 'pb' : 'none'} className="font-semibold" />
                         </td>
-                      )
-                    })}
-                    {!selectedCar && <td className="max-w-[240px] truncate">{r.session.car}</td>}
-                    {!selectedCar && (
-                      <td className="text-muted">
-                        <ClassBadge carClass={r.session.carClass} />
-                      </td>
-                    )}
-                    <td>
-                      <TypeLabel type={r.session.type} />
-                    </td>
-                    <td className="text-right text-muted">{fmtDate(r.session.date)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Section>
+                        <td className="num text-right text-muted">{idx === 0 ? '' : fmtDelta(r.delta)}</td>
+                        {SECTORS.map((i) => {
+                          const v = sectorOf(r.lap, i)
+                          const isBest = v !== null && sectors[i]?.time === v
+                          return (
+                            <td key={i} className="text-right">
+                              <LapTime value={v} color={isBest ? 'pb' : 'none'} className={isBest ? '' : 'text-muted'} />
+                            </td>
+                          )
+                        })}
+                        {!selectedCar && <td className="max-w-[240px] truncate">{r.session.car}</td>}
+                        {!selectedCar && (
+                          <td className="text-muted">
+                            <ClassBadge carClass={r.session.carClass} />
+                          </td>
+                        )}
+                        <td>
+                          <TypeLabel type={r.session.type} />
+                        </td>
+                        <td className="text-right text-muted">{fmtDate(r.session.date)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Section>
+          )}
+        </div>
       )}
     </Page>
   )
