@@ -1,5 +1,5 @@
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts'
-import { fmtDate, fmtDelta, fmtLap, SESSION_TYPE_LABEL } from '../lib/format'
+import { fmtDate, fmtDelta, fmtLap, SESSION_TYPE_LABEL, sessionTickFormatter } from '../lib/format'
 import type { SessionType } from '../lib/types'
 import { axisCommon, C, ChartBox, Legend, niceDomain, rowOf, TipBox } from './common'
 
@@ -35,7 +35,7 @@ export function ProgressChart({ rows, onSelect }: { rows: ProgressRow[]; onSelec
           }}
         >
           <CartesianGrid stroke={C.grid} vertical={false} />
-          <XAxis dataKey="x" {...axisCommon} interval="preserveStartEnd" tickFormatter={(i: number) => (rows[i] ? fmtDate(rows[i].date).replace(/ \d{4}$/, '') : '')} />
+          <XAxis dataKey="x" {...axisCommon} interval="preserveStartEnd" tickFormatter={sessionTickFormatter(rows.map((r) => r.date))} />
           <YAxis {...axisCommon} domain={[lo, hi]} allowDataOverflow width={64} tickFormatter={(v: number) => fmtLap(v)} />
           <Tooltip
             cursor={{ stroke: C.axis }}
@@ -56,7 +56,7 @@ export function ProgressChart({ rows, onSelect }: { rows: ProgressRow[]; onSelec
             }}
           />
           <Line type="stepAfter" dataKey="pb" stroke={C.pb} strokeWidth={2} dot={false} activeDot={false} connectNulls isAnimationActive={false} />
-          <Line type="linear" dataKey="plot" stroke={C.accent} strokeOpacity={0.4} strokeWidth={2} connectNulls isAnimationActive={false}
+          <Line type="linear" dataKey="plot" stroke={C.accent} strokeOpacity={0.3} strokeWidth={2} connectNulls isAnimationActive={false}
             dot={(p: { cx?: number; cy?: number; payload?: ProgressRow; index?: number }) => {
               if (p.cx == null || p.cy == null || !p.payload?.sessionBest) return <g key={p.index} />
               const rec = p.payload.improvement !== null || p.payload.pb === p.payload.sessionBest

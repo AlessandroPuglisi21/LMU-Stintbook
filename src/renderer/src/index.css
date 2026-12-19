@@ -2,42 +2,34 @@
 
 @theme {
   --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
 
-  /* Superfici: notte al muretto box, grigio-blu */
-  --color-ink-950: #0d1219;
-  --color-ink-900: #141b25;
-  --color-ink-850: #18202c;
-  --color-ink-800: #1c2532;
-  --color-ink-700: #263244;
-  --color-ink-600: #34425a;
+  /* Asfalto di sera: grigio carbone con una punta di blu, niente nero puro */
+  --color-ink-950: #17191e;
+  --color-ink-900: #1c1f25;
+  --color-ink-850: #21252c;
+  --color-ink-800: #272b33;
+  --color-ink-700: #30353e;
+  --color-ink-600: #3d434e;
 
-  --color-fg: #e4e9f1;
-  --color-muted: #8592a6;
-  --color-faint: #5c6a80;
+  --color-fg: #eceef1;
+  --color-muted: #959dab;
+  --color-faint: #687180;
 
-  /* Accento: ciano segnale */
-  --color-accent: #38c8f0;
-  --color-accent-soft: #38c8f01f;
+  /* L'unico colore: quello della torre dei tempi */
+  --color-pb: #b07bff;
+  --color-best: #3fd68e;
+  --color-slower: #f2c94c;
+  --color-danger: #f0616d;
 
-  /* Colori della torre dei tempi */
-  --color-pb: #b36bff;
-  --color-best: #2bd67b;
-  --color-slower: #ffc93c;
-  --color-danger: #ff5c6c;
-
-  --radius-card: 12px;
-  --radius-chip: 6px;
-
-  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-rise: rise 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-toast: toast-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
   @keyframes rise {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
   }
   @keyframes toast-in {
-    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: none; }
   }
 }
@@ -52,16 +44,15 @@
     background: var(--color-ink-950);
     color: var(--color-fg);
     font-family: var(--font-sans);
-    font-feature-settings: 'cv11', 'ss01';
+    font-optical-sizing: auto;
+    font-size: 14px;
+    line-height: 1.45;
     -webkit-font-smoothing: antialiased;
     user-select: none;
     overflow: hidden;
   }
-  ::selection {
-    background: var(--color-accent-soft);
-  }
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-fg);
     outline-offset: 2px;
     border-radius: 4px;
   }
@@ -72,7 +63,7 @@
   ::-webkit-scrollbar-thumb {
     background: var(--color-ink-700);
     border-radius: 10px;
-    border: 2px solid var(--color-ink-950);
+    border: 3px solid var(--color-ink-950);
   }
   ::-webkit-scrollbar-track {
     background: transparent;
@@ -84,25 +75,63 @@
 }
 
 @layer components {
-  .card {
-    background: var(--color-ink-900);
-    border: 1px solid var(--color-ink-700);
-    border-radius: var(--radius-card);
-  }
-  /* Numeri e tempi: monospazio, cifre tabellari */
+  /* Tempi e numeri: Inter con cifre tabellari, così restano allineati */
   .num {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.01em;
+    font-feature-settings: 'tnum', 'cv11';
   }
-  .label {
-    font-size: 12px;
-    line-height: 16px;
-    color: var(--color-muted);
+  /* Il tempo in evidenza: grande, pesante, stretto */
+  .time-xl {
+    font-variant-numeric: tabular-nums;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 0.95;
   }
   .t-pb { color: var(--color-pb); }
   .t-best { color: var(--color-best); }
   .t-slower { color: var(--color-slower); }
+
+  .link {
+    color: var(--color-fg);
+    text-decoration: underline;
+    text-decoration-color: var(--color-ink-600);
+    text-underline-offset: 3px;
+    transition: text-decoration-color 0.15s;
+  }
+  .link:hover {
+    text-decoration-color: var(--color-fg);
+  }
+
+  /* Tabelle stile foglio dei tempi: righe sottili, niente box */
+  .sheet {
+    width: 100%;
+    font-size: 13px;
+  }
+  .sheet th {
+    font-weight: 450;
+    color: var(--color-faint);
+    font-size: 12px;
+    padding: 0 12px 8px;
+    white-space: nowrap;
+  }
+  .sheet td {
+    padding: 9px 12px;
+    border-top: 1px solid var(--color-ink-800);
+    white-space: nowrap;
+  }
+  .sheet tbody tr.row-link {
+    cursor: pointer;
+  }
+  .sheet tbody tr.row-link:hover td,
+  .sheet tbody tr.row-link:focus-visible td {
+    background: var(--color-ink-900);
+  }
+  .sheet tbody tr.row-link:hover td:first-child {
+    border-radius: 6px 0 0 6px;
+  }
+  .sheet tbody tr.row-link:hover td:last-child {
+    border-radius: 0 6px 6px 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -114,7 +143,6 @@
   }
 }
 
-/* Recharts: niente contorno di focus sul wrapper SVG */
 .recharts-wrapper:focus,
 .recharts-surface:focus {
   outline: none;

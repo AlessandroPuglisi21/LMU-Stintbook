@@ -5,7 +5,7 @@ const FILL: Record<TimingColor, string> = {
   pb: 'var(--color-pb)',
   best: 'var(--color-best)',
   slower: 'var(--color-slower)',
-  none: 'var(--color-ink-600)'
+  none: 'var(--color-ink-700)'
 }
 
 interface SectorStripProps {
@@ -44,8 +44,8 @@ export function SectorStrip({ sectors, colors, className = '', height = 6, showV
         <div className="mt-2 grid grid-cols-3 gap-2">
           {sectors.map((s, i) => (
             <div key={i} className="min-w-0 leading-tight">
-              <div className="label">S{i + 1}</div>
-              <span className={`num text-[12px] ${colors?.[i] && colors[i] !== 'none' ? `t-${colors[i]}` : 'text-fg/80'}`}>
+              <div className="text-[12px] text-faint">Settore {i + 1}</div>
+              <span className={`num text-[14px] font-medium ${colors?.[i] && colors[i] !== 'none' ? `t-${colors[i]}` : 'text-fg'}`}>
                 {fmtLap(s)}
               </span>
             </div>

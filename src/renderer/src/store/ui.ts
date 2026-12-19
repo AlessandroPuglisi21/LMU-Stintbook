@@ -16,11 +16,9 @@ export type SessionSortKey = 'date' | 'type' | 'track' | 'car' | 'carClass' | 'l
 interface UiState {
   sessionFilters: SessionFilters
   sessionSort: { key: SessionSortKey; dir: 'asc' | 'desc' }
-  progressKey: string | null
   setSessionFilters(patch: Partial<SessionFilters>): void
   resetSessionFilters(): void
   setSessionSort(key: SessionSortKey): void
-  setProgressKey(key: string | null): void
 }
 
 const EMPTY_FILTERS: SessionFilters = { track: '', car: '', carClass: '', type: '', period: 'all' }
@@ -44,7 +42,6 @@ export const PERIOD_LABEL: Record<Period, string> = {
 export const useUi = create<UiState>((set) => ({
   sessionFilters: EMPTY_FILTERS,
   sessionSort: { key: 'date', dir: 'desc' },
-  progressKey: null,
   setSessionFilters: (patch) => set((s) => ({ sessionFilters: { ...s.sessionFilters, ...patch } })),
   resetSessionFilters: () => set({ sessionFilters: EMPTY_FILTERS }),
   setSessionSort: (key) =>
@@ -53,6 +50,5 @@ export const useUi = create<UiState>((set) => ({
         s.sessionSort.key === key
           ? { key, dir: s.sessionSort.dir === 'asc' ? 'desc' : 'asc' }
           : { key, dir: key === 'date' ? 'desc' : 'asc' }
-    })),
-  setProgressKey: (key) => set({ progressKey: key })
+    }))
 }))

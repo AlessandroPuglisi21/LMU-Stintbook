@@ -45,6 +45,21 @@ export function fmtDateShort(ms: number): string {
 export function fmtTime(ms: number): string {
   return timeFmt.format(ms)
 }
+
+/**
+ * Etichette per l'asse X di una serie di sessioni: la data breve, con l'ora
+ * se nella serie c'è un'altra sessione nello stesso giorno.
+ */
+export function sessionTickFormatter(dates: number[]): (i: number) => string {
+  const dayCount = new Map<string, number>()
+  const days = dates.map((d) => dateShortFmt.format(d))
+  for (const d of days) dayCount.set(d, (dayCount.get(d) ?? 0) + 1)
+  return (i) => {
+    const day = days[i]
+    if (day === undefined) return ''
+    return (dayCount.get(day) ?? 0) > 1 ? `${day} ${timeFmt.format(dates[i])}` : day
+  }
+}
 export function fmtDateTime(ms: number): string {
   return `${dateFmt.format(ms)}, ${timeFmt.format(ms)}`
 }

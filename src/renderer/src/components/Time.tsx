@@ -14,23 +14,14 @@ interface LapTimeProps {
   className?: string
 }
 
-/** Tempo in monospazio con colore della torre dei tempi. */
+/** Tempo con cifre tabellari e colore della torre dei tempi. */
 export function LapTime({ value, color = 'none', className = '' }: LapTimeProps) {
   return <span className={`num ${COLOR_CLASS[color]} ${value == null ? 'text-faint' : ''} ${className}`}>{fmtLap(value)}</span>
 }
 
-interface DeltaProps {
-  value: number | null | undefined
-  /** Se true, un delta negativo (più veloce) è verde e uno positivo attenuato. */
-  goodWhenNegative?: boolean
-  className?: string
-  digits?: number
-}
-
-export function Delta({ value, goodWhenNegative = true, className = '', digits = 3 }: DeltaProps) {
+/** Distacco dal record: "PB" in viola se è il record, altrimenti +x.xxx attenuato. */
+export function Delta({ value, className = '' }: { value: number | null | undefined; className?: string }) {
   if (value == null || !Number.isFinite(value)) return <span className={`num text-faint ${className}`}>—</span>
-  const zero = Math.abs(value) < 0.0005
-  const good = goodWhenNegative ? value < 0 : value > 0
-  const tone = zero ? 't-pb' : good ? 't-best' : 'text-muted'
-  return <span className={`num ${tone} ${className}`}>{zero ? 'PB' : fmtDelta(value, digits)}</span>
+  if (Math.abs(value) < 0.0005) return <span className={`text-[11px] font-semibold tracking-wide t-pb ${className}`}>PB</span>
+  return <span className={`num ${value < 0 ? 't-best' : 'text-muted'} ${className}`}>{fmtDelta(value)}</span>
 }

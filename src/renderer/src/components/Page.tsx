@@ -1,49 +1,31 @@
 import type { ReactNode } from 'react'
-import { RefreshCw } from 'lucide-react'
-import { useData } from '../store/data'
-import { fmtTime } from '../lib/format'
-import { Button } from './Button'
+import { Link } from 'react-router'
+import { ChevronLeft } from 'lucide-react'
 
 interface PageProps {
   title: ReactNode
   subtitle?: ReactNode
   actions?: ReactNode
-  back?: ReactNode
+  back?: { to: string; label: string }
   children: ReactNode
 }
 
-function RefreshControl() {
-  const refreshing = useData((s) => s.refreshing)
-  const loadedAt = useData((s) => s.loadedAt)
-  const load = useData((s) => s.load)
-  return (
-    <div className="flex items-center gap-3">
-      {loadedAt && (
-        <span className="label hidden xl:inline">{refreshing ? 'Aggiornamento…' : `Aggiornato alle ${fmtTime(loadedAt)}`}</span>
-      )}
-      <Button icon={RefreshCw} spin={refreshing} disabled={refreshing} onClick={() => void load({ silent: true })}>
-        Aggiorna
-      </Button>
-    </div>
-  )
-}
-
-/** Struttura di ogni pagina: intestazione con titolo, azioni e pulsante Aggiorna. */
 export function Page({ title, subtitle, actions, back, children }: PageProps) {
   return (
-    <div className="mx-auto flex w-full max-w-[1480px] flex-col px-8 pb-12 pt-6">
-      <header className="mb-6 flex items-end justify-between gap-6">
+    <div className="mx-auto w-full max-w-[1240px] px-8 pb-16 pt-8">
+      {back && (
+        <Link to={back.to} className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted hover:text-fg">
+          <ChevronLeft size={14} /> {back.label}
+        </Link>
+      )}
+      <header className="mb-8 flex items-end justify-between gap-6">
         <div className="min-w-0">
-          {back && <div className="mb-2">{back}</div>}
-          <h1 className="truncate text-[26px] font-semibold leading-tight tracking-[-0.02em]">{title}</h1>
-          {subtitle && <div className="mt-1 text-[13px] text-muted">{subtitle}</div>}
+          <h1 className="truncate text-[26px] font-semibold leading-tight tracking-[-0.025em]">{title}</h1>
+          {subtitle && <div className="mt-1 text-[14px] text-muted">{subtitle}</div>}
         </div>
-        <div className="flex shrink-0 items-end gap-3">
-          {actions}
-          <RefreshControl />
-        </div>
+        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </header>
-      <div className="animate-rise flex flex-col gap-5">{children}</div>
+      <div className="animate-rise flex flex-col gap-12">{children}</div>
     </div>
   )
 }

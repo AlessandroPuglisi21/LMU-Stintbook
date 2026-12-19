@@ -18,13 +18,14 @@ Il percorso si cambia in **Impostazioni** (pulsante "Scegli cartella"). Quando L
 
 ## Pagine
 
+In alto ci sono tre voci: **Panoramica**, **Sessioni** e **Piste**. Le impostazioni si aprono con l'icona a destra.
+
 | Pagina | Cosa mostra |
 |---|---|
-| **Dashboard** | Totali (sessioni, giri, km, ore, piste, auto), ultime sessioni, record battuti di recente, piste più guidate |
-| **Sessioni** | Tutte le sessioni con filtri (pista, auto, classe, tipo, periodo) e ordinamento per colonna |
-| **Dettaglio sessione** | Giri con settori colorati, giro ideale, passo, costanza, limiti della pista, grafici di tempi, settori, gomme, carburante e posizione |
-| **Piste** | Elenco delle piste con il record; per ogni pista la classifica personale, i migliori settori di sempre e il miglior passo gara |
-| **Progressi** | Per pista + auto: andamento del giro migliore, dei settori, del passo e della costanza, e il riquadro "Dove migliorare" |
+| **Panoramica** | L'ultima sessione con il giro migliore in grande, le sessioni recenti, i record battuti e le piste più guidate |
+| **Sessioni** | Tutte le sessioni con filtri (tipo, pista, auto, classe, periodo) e ordinamento per colonna |
+| **Dettaglio sessione** | Giro migliore e settori, giro ideale, passo, costanza, limiti della pista, un grafico a scelta (tempi, settori, gomme, carburante, posizione) e la tabella dei giri |
+| **Piste** | Elenco delle piste con il record. Nella pagina di una pista scegli l'auto e vedi record, migliori settori, andamento del giro migliore, dove migliorare, passo e costanza, e la classifica dei tuoi tempi |
 | **Impostazioni** | Cartella dei risultati, nome del pilota, file ignorati |
 
 ### Colori dei tempi
@@ -54,6 +55,6 @@ Impostazioni e log dell'app: `%APPDATA%\LMU Lap Tracker\` (`settings.json`, `log
 
 ## Stack
 
-Electron + electron-vite, React 19 + TypeScript, Tailwind CSS 4, Recharts, lucide-react, react-router (HashRouter), zustand, electron-builder. Font Inter e JetBrains Mono inclusi nel progetto (@fontsource).
+Electron + electron-vite, React 19 + TypeScript, Tailwind CSS 4, Recharts, lucide-react, react-router (HashRouter), zustand, electron-builder. Font Inter incluso nel progetto (@fontsource), con cifre tabellari per i tempi.
 
 I dettagli tecnici (architettura, API del preload, definizioni dei calcoli) sono in [CLAUDE.md](CLAUDE.md).

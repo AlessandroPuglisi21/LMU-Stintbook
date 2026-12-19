@@ -17,14 +17,14 @@ export function BarScoreChart({ rows, xFormatter }: { rows: ScoreRow[]; xFormatt
         <XAxis dataKey="x" {...axisCommon} tickFormatter={xFormatter} interval="preserveStartEnd" />
         <YAxis {...axisCommon} domain={[0, 100]} width={36} ticks={[0, 25, 50, 75, 100]} />
         <Tooltip
-          cursor={{ fill: '#ffffff08' }}
+          cursor={{ fill: '#ffffff0a' }}
           content={({ active, payload }) => {
             const r = active ? rowOf<ScoreRow>(payload) : null
             if (!r) return null
             return <TipBox title={r.title} rows={[{ label: 'Costanza', value: r.value === null ? '—' : `${r.value}/100` }]} note={r.detail} />
           }}
         />
-        <Bar dataKey="value" fill={C.accent} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+        <Bar dataKey="value" fill={C.bar} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
       </BarChart>
     </ChartBox>
   )

@@ -62,7 +62,7 @@ export function LapTimesChart({ laps, pb, sessionBest }: { laps: LapPoint[]; pb:
           <YAxis {...axisCommon} domain={[lo, hi]} allowDataOverflow tickFormatter={(v: number) => fmtLap(v)} width={64} />
           {pb && pb >= lo && (
             <ReferenceLine y={pb} stroke={C.pb} strokeDasharray="4 4" strokeWidth={1.5}
-              label={{ value: `PB ${fmtLap(pb)}`, position: 'insideTopLeft', fill: C.pb, fontSize: 11, fontFamily: 'JetBrains Mono' }} />
+              label={{ value: `PB ${fmtLap(pb)}`, position: 'insideTopLeft', fill: C.pb, fontSize: 11, fontFamily: 'Inter Variable' }} />
           )}
           <Tooltip
             cursor={{ stroke: C.axis, strokeWidth: 1 }}
@@ -81,7 +81,7 @@ export function LapTimesChart({ laps, pb, sessionBest }: { laps: LapPoint[]; pb:
               )
             }}
           />
-          <Line type="linear" dataKey="plot" stroke={C.accent} strokeOpacity={0.55} strokeWidth={2} dot={<LapDot />}
+          <Line type="linear" dataKey="plot" stroke={C.accent} strokeOpacity={0.35} strokeWidth={2} dot={<LapDot />}
             activeDot={{ r: 6, fill: C.accent, stroke: C.surface, strokeWidth: 2 }} connectNulls={false} isAnimationActive={false} />
         </LineChart>
       </ChartBox>

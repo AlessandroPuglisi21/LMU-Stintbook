@@ -6,18 +6,19 @@ export const SERIES = ['#338ced', '#e76624', '#00a888', '#d28e05'] as const
 export const SECTOR_COLORS = [SERIES[0], SERIES[1], SERIES[2]] as const
 
 export const C = {
-  grid: '#1f2938',
-  axis: '#263244',
-  tick: '#8592a6',
-  pb: '#b36bff',
-  best: '#2bd67b',
-  accent: '#38c8f0',
-  muted: '#5c6a80',
-  surface: '#141b25'
+  grid: '#262a31',
+  axis: '#30353e',
+  tick: '#7d8695',
+  pb: '#b07bff',
+  best: '#3fd68e',
+  /** Serie principale: neutro chiaro, il colore resta ai tempi viola/verde. */
+  accent: '#dfe3e8',
+  bar: '#8a93a1',
+  muted: '#687180',
+  surface: '#1c1f25'
 }
 
-export const tickStyle = { fill: C.tick, fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }
-export const textTickStyle = { fill: C.tick, fontSize: 11, fontFamily: 'Inter Variable, sans-serif' }
+export const tickStyle = { fill: C.tick, fontSize: 11, fontFamily: 'Inter Variable, sans-serif', fontVariantNumeric: 'tabular-nums' }
 
 export const axisCommon = {
   stroke: C.axis,
@@ -47,7 +48,7 @@ export interface TipRow {
 
 export function TipBox({ title, rows, note }: { title: ReactNode; rows: TipRow[]; note?: ReactNode }) {
   return (
-    <div className="min-w-[180px] rounded-lg border border-ink-600 bg-ink-850/95 px-3 py-2.5 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.8)] backdrop-blur-sm">
+    <div className="min-w-[180px] rounded-lg bg-ink-800 px-3 py-2.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.85)]">
       <div className="mb-1.5 text-[12px] font-medium text-fg">{title}</div>
       <div className="flex flex-col gap-1">
         {rows.map((r) => (
@@ -60,7 +61,7 @@ export function TipBox({ title, rows, note }: { title: ReactNode; rows: TipRow[]
           </div>
         ))}
       </div>
-      {note && <div className="mt-1.5 border-t border-ink-700 pt-1.5 text-[11px] text-muted">{note}</div>}
+      {note && <div className="mt-1.5 border-t border-ink-700 pt-1.5 text-[12px] text-muted">{note}</div>}
     </div>
   )
 }
