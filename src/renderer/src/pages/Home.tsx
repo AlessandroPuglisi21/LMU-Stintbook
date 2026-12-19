@@ -41,7 +41,7 @@ function LastSession({ ms }: { ms: MySession }) {
               Ultima sessione, {fmtRelative(ms.date)}
             </div>
             <div className="display truncate text-[24px] font-semibold leading-tight">
-              {SESSION_TYPE_LABEL[ms.type]} a {ms.track}
+              {ms.title ?? `${SESSION_TYPE_LABEL[ms.type]} a ${ms.track}`}
             </div>
           </div>
         </div>

@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Eye, EyeOff, Pencil } from 'lucide-react'
+import { MAX_TITLE_LENGTH } from '@shared/api'
 import { Link, useParams } from 'react-router'
 import { useData } from '../store/data'
 import {
@@ -9,6 +11,7 @@ import {
   sectorOf,
   SECTORS,
   sessionPaceLabel,
+  sessionTitle,
   type ComboRecords,
   type MySession
 } from '../lib/stats'
@@ -28,6 +31,7 @@ import { TrackMap } from '../components/TrackMap'
 import { NumberPanel } from '../components/NumberPanel'
 import { Glow } from '../components/Motion'
 import { Tabs } from '../components/Tabs'
+import { Button } from '../components/Button'
 import { mapOf } from '../lib/catalog'
 import { classInfo } from '../lib/classes'
 import { carPath } from '../lib/routes'
@@ -392,7 +396,49 @@ function LapTable({ ms, combo }: { ms: MySession; combo: ComboRecords | undefine
   )
 }
 
+/* ---------- titolo e azioni ---------- */
+
+/** Campo del titolo al posto dell'intestazione: Invio salva, Esc annulla, vuoto torna al titolo automatico. */
+function TitleEditor({ ms, onDone }: { ms: MySession; onDone: () => void }) {
+  const setSessionTitle = useData((s) => s.setSessionTitle)
+  const [value, setValue] = useState(ms.title ?? '')
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    ref.current?.focus()
+    ref.current?.select()
+  }, [])
+  // Invio, Esc e perdita del focus possono arrivare insieme: si agisce una volta sola.
+  const finished = useRef(false)
+  const save = async (): Promise<void> => {
+    if (finished.current) return
+    finished.current = true
+    if (value.trim() !== (ms.title ?? '')) await setSessionTitle(ms.id, value)
+    onDone()
+  }
+  const cancel = (): void => {
+    finished.current = true
+    onDone()
+  }
+  return (
+    <input
+      ref={ref}
+      value={value}
+      maxLength={MAX_TITLE_LENGTH}
+      placeholder={`${SESSION_TYPE_LABEL[ms.type]} a ${ms.track}`}
+      aria-label="Titolo della sessione"
+      onChange={(e) => setValue(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') void save()
+        if (e.key === 'Escape') cancel()
+      }}
+      onBlur={() => void save()}
+      className="display w-full min-w-[420px] rounded-lg bg-ink-850 px-3 py-1 text-[30px] font-bold leading-tight text-fg outline-none ring-1 ring-glow/40 placeholder:text-faint"
+    />
+  )
+}
+
 /* ---------- pagina ---------- */
+
 
 export default function SessionDetail() {
   const { id = '' } = useParams()
@@ -400,6 +446,10 @@ export default function SessionDetail() {
   const combo = useData((s) => (ms ? s.combos.get(ms.key) : undefined))
   const back = { to: '/sessioni', label: 'Sessioni' }
   const [tab, setTab] = useState<'riepilogo' | 'classifica' | 'giri'>('riepilogo')
+  const [editing, setEditing] = useState(false)
+  const isHidden = useData((s) => (ms ? s.settings?.hiddenSessions.includes(ms.id) ?? false : false))
+  const setSessionHidden = useData((s) => s.setSessionHidden)
+  const showToast = useData((s) => s.showToast)
 
   if (!ms) {
     return (
@@ -416,9 +466,10 @@ export default function SessionDetail() {
     <Page
       back={back}
       lead={<NumberPanel number={ms.me.carNumber} carClass={ms.carClass} size="lg" />}
-      title={`${SESSION_TYPE_LABEL[ms.type]} a ${ms.track}`}
+      title={editing ? <TitleEditor ms={ms} onDone={() => setEditing(false)} /> : sessionTitle(ms)}
       subtitle={
         <span className="flex flex-wrap items-center gap-x-1.5">
+          {ms.title && <span>{SESSION_TYPE_LABEL[ms.type]} a {ms.track},</span>}
           <span>{fmtDateLong(ms.date)}.</span>
           <Link to={carPath(ms.car)} className="text-fg hover:underline">
             {ms.car}
@@ -427,11 +478,43 @@ export default function SessionDetail() {
         </span>
       }
       actions={
-        <Link to={trackPath(ms.track, ms.car)} className="link text-[13px]">
-          Record e progressi su questa pista
-        </Link>
+        <div className="flex flex-col items-end gap-3">
+          <div className="flex items-center gap-2">
+            <Button icon={Pencil} onClick={() => setEditing(true)} disabled={editing}>
+              {ms.title ? 'Rinomina' : 'Aggiungi un titolo'}
+            </Button>
+            <Button
+              icon={isHidden ? Eye : EyeOff}
+              onClick={() => {
+                void setSessionHidden(ms.id, !isHidden)
+                showToast(
+                  isHidden
+                    ? { title: 'Sessione ripristinata', detail: 'Conta di nuovo nei record e nelle statistiche.' }
+                    : { title: 'Sessione nascosta', detail: 'Il file resta nella cartella. La ritrovi in Impostazioni.', to: '/impostazioni' }
+                )
+              }}
+              title={isHidden ? undefined : 'Toglie la sessione da elenchi, record e statistiche. Il file non viene toccato.'}
+            >
+              {isHidden ? 'Ripristina' : 'Nascondi'}
+            </Button>
+          </div>
+          <Link to={trackPath(ms.track, ms.car)} className="link text-[13px]">
+            Record e progressi su questa pista
+          </Link>
+        </div>
       }
     >
+      {isHidden && (
+        <div className="surface flex items-center justify-between gap-4 px-5 py-3.5 text-[14px]">
+          <span className="flex items-center gap-2.5 text-muted">
+            <EyeOff size={16} className="text-faint" />
+            Sessione nascosta: non compare negli elenchi e non conta nei record e nelle statistiche. Il file è ancora nella cartella.
+          </span>
+          <Button icon={Eye} variant="primary" onClick={() => void setSessionHidden(ms.id, false)}>
+            Ripristina
+          </Button>
+        </div>
+      )}
       <Summary ms={ms} combo={combo} />
       <div className="flex flex-col gap-8">
         <Tabs

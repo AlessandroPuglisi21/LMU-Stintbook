@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useData } from '../store/data'
 import { PERIOD_DAYS, PERIOD_LABEL, useUi, type Period, type SessionSortKey } from '../store/ui'
 import type { MySession } from '../lib/stats'
@@ -61,6 +61,7 @@ const TYPE_OPTIONS: Array<{ value: SessionType | ''; label: string }> = [
 
 export default function Sessions() {
   const mine = useData((s) => s.mine)
+  const hiddenCount = useData((s) => s.hidden.length)
   const combos = useData((s) => s.combos)
   const playerName = useData((s) => s.playerName) ?? ''
   const filters = useUi((s) => s.sessionFilters)
@@ -104,7 +105,22 @@ export default function Sessions() {
   const narrowed = active || hasContext(ctx)
 
   return (
-    <Page title="Sessioni" subtitle={narrowed ? `${rows.length} di ${mine.length} sessioni` : `${mine.length} sessioni`}>
+    <Page
+      title="Sessioni"
+      subtitle={
+        <>
+          {narrowed ? `${rows.length} di ${mine.length} sessioni` : `${mine.length} sessioni`}
+          {hiddenCount > 0 && (
+            <>
+              {', '}
+              <Link to="/impostazioni" className="link">
+                {hiddenCount === 1 ? '1 nascosta' : `${hiddenCount} nascoste`}
+              </Link>
+            </>
+          )}
+        </>
+      }
+    >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-2">
           <Segmented label="Tipo di sessione" value={filters.type} options={TYPE_OPTIONS} onChange={(v) => setFilters({ type: v })} />
@@ -161,7 +177,16 @@ export default function Sessions() {
                     <td className="py-1.5">
                       <TrackMap {...mapOf(ms)} size={30} weight={1.4} draw={false} color="var(--color-muted)" />
                     </td>
-                    <td className="max-w-[260px] truncate">{ms.track}</td>
+                    <td className="max-w-[300px] truncate">
+                      {ms.title ? (
+                        <>
+                          <span className="font-medium text-fg">{ms.title}</span>
+                          <span className="ml-2 text-faint">{ms.track}</span>
+                        </>
+                      ) : (
+                        ms.track
+                      )}
+                    </td>
                     <td className="max-w-[240px] truncate text-muted">{ms.car}</td>
                     <td className="text-muted"><ClassBadge carClass={ms.carClass} /></td>
                     <td className="num text-right text-muted">{ms.laps.length}</td>

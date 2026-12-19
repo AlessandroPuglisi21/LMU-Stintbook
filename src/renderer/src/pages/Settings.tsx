@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import { Eye } from 'lucide-react'
 import { useData } from '../store/data'
-import { fmtTime, plural } from '../lib/format'
+import { sessionTitle } from '../lib/stats'
+import { sessionPath } from '../lib/routes'
+import { fmtDate, fmtTime, plural } from '../lib/format'
 import { Page } from '../components/Page'
 import { Section } from '../components/Section'
 import { Button } from '../components/Button'
@@ -10,6 +14,8 @@ export default function Settings() {
   const ignored = useData((s) => s.ignored)
   const fileCount = useData((s) => s.fileCount)
   const mine = useData((s) => s.mine)
+  const hidden = useData((s) => s.hidden)
+  const setSessionHidden = useData((s) => s.setSessionHidden)
   const loadMs = useData((s) => s.loadMs)
   const loadedAt = useData((s) => s.loadedAt)
   const refreshing = useData((s) => s.refreshing)
@@ -77,6 +83,42 @@ export default function Settings() {
             </Button>
           </div>
           <p className="mt-2 text-[13px] text-faint">Scrivi il nome come appare nei risultati, o lascia vuoto per il riconoscimento automatico.</p>
+        </Section>
+
+        <Section title="Sessioni nascoste">
+          {hidden.length === 0 ? (
+            <p className="text-[13px] text-muted">
+              Nessuna. Per togliere una sessione da elenchi, record e statistiche, aprila e scegli Nascondi: il file resta nella cartella.
+            </p>
+          ) : (
+            <>
+              <p className="text-[13px] text-muted">
+                {plural(hidden.length, 'sessione non conta', 'sessioni non contano')} nei record e nelle statistiche. I file sono ancora nella cartella.
+              </p>
+              <div className="-mx-3 mt-3">
+                <table className="sheet">
+                  <tbody>
+                    {[...hidden].reverse().map((m) => (
+                      <tr key={m.id}>
+                        <td className="text-muted">{fmtDate(m.date)}</td>
+                        <td className="max-w-[320px] truncate">
+                          <Link to={sessionPath(m.id)} className="hover:underline">
+                            {sessionTitle(m)}
+                          </Link>
+                          <span className="ml-2 text-faint">{m.car}</span>
+                        </td>
+                        <td className="text-right">
+                          <Button icon={Eye} onClick={() => void setSessionHidden(m.id, false)}>
+                            Ripristina
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </Section>
 
         <Section title="File ignorati">

@@ -110,12 +110,12 @@ function Palette({ onClose }: { onClose: () => void }) {
         out.push({ id: `d-${r.name}`, group: 'Piloti', title: r.name, detail: plural(r.meetings.length, 'sessione insieme', 'sessioni insieme'), visual: <Helmet name={r.name} size={26} />, run: go(driverPath(r.name)) })
       }
     }
-    const sessions = sources.sessions.filter((s) => matches(`${s.track} ${s.car} ${SESSION_TYPE_LABEL[s.type]} ${fmtDate(s.date)} ${classInfo(s.carClass).label}`, q)).slice(0, q ? 6 : 5)
+    const sessions = sources.sessions.filter((s) => matches(`${s.title ?? ''} ${s.track} ${s.car} ${SESSION_TYPE_LABEL[s.type]} ${fmtDate(s.date)} ${classInfo(s.carClass).label}`, q)).slice(0, q ? 6 : 5)
     for (const s of sessions) {
       out.push({
         id: `s-${s.id}`,
         group: q ? 'Sessioni' : 'Sessioni recenti',
-        title: `${SESSION_TYPE_LABEL[s.type]} a ${s.track}`,
+        title: s.title ?? `${SESSION_TYPE_LABEL[s.type]} a ${s.track}`,
         detail: `${fmtDate(s.date)}, ${s.car}${s.bestTime !== null ? `, ${fmtLap(s.bestTime)}` : ''}`,
         visual: <TrackMap {...mapOf(s)} size={34} weight={1.5} draw={false} color="var(--color-muted)" />,
         run: go(sessionPath(s.id))

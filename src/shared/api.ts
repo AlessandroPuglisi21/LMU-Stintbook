@@ -11,7 +11,14 @@ export interface AppSettings {
   resultsFolder: string
   /** Nome del pilota da analizzare. Vuoto = rilevamento automatico. */
   playerName: string
+  /** Sessioni (nome del file) nascoste nell'app: i file restano nella cartella, intatti. */
+  hiddenSessions: string[]
+  /** Titoli dati alle sessioni, per nome del file. */
+  sessionTitles: Record<string, string>
 }
+
+/** Lunghezza massima del titolo di una sessione. */
+export const MAX_TITLE_LENGTH = 80
 
 export interface FolderChangeEvent {
   /** Nomi dei file .xml aggiunti dall'ultimo elenco noto al main. */

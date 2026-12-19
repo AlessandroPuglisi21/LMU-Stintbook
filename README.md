@@ -28,11 +28,11 @@ In alto ci sono cinque voci: **Panoramica**, **Sessioni**, **Garage**, **Piste**
 |---|---|
 | **Panoramica** | L'ultima sessione in grande con la mappa della pista, i numeri degli ultimi 30 giorni confrontati con i 30 precedenti, le sessioni recenti, i record battuti, le tue auto e le piste più guidate |
 | **Sessioni** | Tutte le sessioni con mappa, posizione in classe, tipo e periodo; ordinamento per colonna; divise in pagine grandi quanto la finestra |
-| **Dettaglio sessione** | Giro migliore e settori, giro ideale, passo, costanza, risultato e mappa; schede **Riepilogo** (condizioni, limiti della pista, grafico a scelta), **Classifica** (tutti i piloti: clic su uno per confrontarti) e **Giri** |
+| **Dettaglio sessione** | Puoi dare un **titolo** alla sessione o **nasconderla** (non conta più nei record e nelle statistiche; il file resta nella cartella e si ripristina quando vuoi). Giro migliore e settori, giro ideale, passo, costanza, risultato e mappa; schede **Riepilogo** (condizioni, limiti della pista, grafico a scelta), **Classifica** (tutti i piloti: clic su uno per confrontarti) e **Giri** |
 | **Garage** | Le auto guidate, raggruppate per classe, con numero di gara, sessioni, km, ore e piste. Ogni auto ha la sua pagina con il record su ogni pista e le sessioni recenti |
 | **Piste** | Le piste con la mappa del tracciato e il record. Nella pagina di una pista scegli l'auto e trovi il record con i settori, e le schede **Andamento** (giro migliore nel tempo, dove migliorare, passo e costanza), **Le tue sessioni** e **Tra i piloti incontrati** |
 | **Piloti** | I piloti incontrati online, ognuno col suo casco colorato: in quante gare hai chiuso davanti, chi va più forte sul giro, distacco tipico. Nella pagina di un pilota il **confronto** di una sessione: testa a testa, settore per settore (scegli i due giri o fai clic su un giro), tempi giro per giro e, in gara, il distacco in pista |
-| **Impostazioni** | Cartella dei risultati, nome del pilota, file ignorati |
+| **Impostazioni** | Cartella dei risultati, nome del pilota, sessioni nascoste (da ripristinare), file ignorati |
 
 Le mappe dei tracciati vengono da OpenStreetMap (© OpenStreetMap contributors) e sono incluse nell'app: le varianti di alcune piste sono indicative.
 

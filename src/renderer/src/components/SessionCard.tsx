@@ -25,9 +25,10 @@ export function SessionCard({ ms, pb, record = false }: { ms: MySession; pb: num
         <div className="flex items-center gap-2 text-[12px] text-faint">
           <span className={ms.type === 'R' ? 'font-semibold text-fg' : 'text-muted'}>{SESSION_TYPE_LABEL[ms.type]}</span>
           <span>{fmtRelative(ms.date)}, {fmtTime(ms.date)}</span>
+          {ms.title && <span className="truncate">{ms.track}</span>}
           {ms.session.setting === 'Multiplayer' && <span className="rounded-full bg-white/[0.06] px-1.5 py-px text-[11px] text-muted">online</span>}
         </div>
-        <div className="display mt-0.5 truncate text-[19px] font-semibold leading-tight">{ms.track}</div>
+        <div className="display mt-0.5 truncate text-[19px] font-semibold leading-tight">{ms.title ?? ms.track}</div>
         <div className="mt-1 flex items-center gap-2 text-[12px] text-muted">
           <NumberPanel number={ms.me.carNumber} carClass={ms.carClass} size="sm" />
           <span className="truncate">{ms.car}</span>

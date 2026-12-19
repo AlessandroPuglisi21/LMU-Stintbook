@@ -19,7 +19,7 @@ import { Pager, slicePage, usePage, useRowsPerPage } from '../components/Pager'
 const back = { to: '/piloti', label: 'Piloti' }
 
 /** Etichetta di una sessione nel selettore del confronto. */
-const meetingLabel = (m: Meeting): string => `${fmtDate(m.ms.date)}, ${SESSION_TYPE_LABEL[m.ms.type]} a ${m.ms.track}`
+const meetingLabel = (m: Meeting): string => `${fmtDate(m.ms.date)}, ${m.ms.title ?? `${SESSION_TYPE_LABEL[m.ms.type]} a ${m.ms.track}`}`
 
 export default function DriverDetail() {
   const { name: nameParam = '' } = useParams()

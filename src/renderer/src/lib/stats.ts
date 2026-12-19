@@ -11,6 +11,7 @@
  * - Chiave di confronto: pista (TrackCourse) + auto (CarType).
  */
 import type { Driver, IgnoredFile, Lap, PenaltyEvent, Session, SessionType, TrackLimitEvent } from './types'
+import { SESSION_TYPE_LABEL } from './format'
 
 export const CLEAN_LAP_THRESHOLD = 1.07
 /** Giri puliti minimi per calcolare passo e costanza. */
@@ -23,6 +24,8 @@ export type TimedLap = Lap & { time: number }
 
 export interface MySession {
   id: string
+  /** Titolo dato nell'app; null = titolo automatico (tipo e pista). */
+  title: string | null
   session: Session
   me: Driver
   type: SessionType
@@ -208,6 +211,7 @@ export function buildMySession(session: Session, me: Driver): MySession {
   const trackLimits = session.trackLimits.filter((t) => t.driver === me.name)
   return {
     id: session.id,
+    title: null,
     session,
     me,
     type: session.type,
@@ -567,4 +571,9 @@ export function uniqueSorted(values: string[]): string[] {
 
 export function sessionPaceLabel(type: SessionType): string {
   return type === 'R' ? 'Passo gara' : type === 'P' ? 'Passo di prova' : 'Passo'
+}
+
+/** Titolo da mostrare: quello dato nell'app oppure "Gara a Monza". */
+export function sessionTitle(ms: MySession): string {
+  return ms.title ?? `${SESSION_TYPE_LABEL[ms.type]} a ${ms.track}`
 }

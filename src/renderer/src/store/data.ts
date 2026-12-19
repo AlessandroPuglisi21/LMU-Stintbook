@@ -24,7 +24,11 @@ interface DataState {
   ignored: IgnoredFile[]
   playerName: string | null
   detectedPlayer: string | null
+  /** Le mie sessioni visibili: tutto il resto dell'app (statistiche, record, piloti) usa queste. */
   mine: MySession[]
+  /** Sessioni nascoste dall'utente (i file restano nella cartella). */
+  hidden: MySession[]
+  /** Tutte le mie sessioni, nascoste comprese, per aprirne il dettaglio. */
   byId: Map<string, MySession>
   combos: Map<string, ComboRecords>
   fileCount: number
@@ -35,8 +39,27 @@ interface DataState {
   init(): Promise<void>
   load(opts?: { silent?: boolean; announceNew?: boolean; fresh?: boolean }): Promise<void>
   updateSettings(patch: Partial<AppSettings>): Promise<void>
+  /** Titolo di una sessione; vuoto o null lo toglie. */
+  setSessionTitle(id: string, title: string | null): Promise<void>
+  setSessionHidden(id: string, hidden: boolean): Promise<void>
   showToast(t: Omit<Toast, 'id'>): void
   dismissToast(): void
+}
+
+/** Applica titoli e sessioni nascoste alle mie sessioni (senza rileggere i file). */
+function applyNotes(all: MySession[], settings: AppSettings) {
+  const hiddenIds = new Set(settings.hiddenSessions)
+  const withTitles = all.map((m) => {
+    const title = settings.sessionTitles[m.id] ?? null
+    return m.title === title ? m : { ...m, title }
+  })
+  const mine = withTitles.filter((m) => !hiddenIds.has(m.id))
+  return {
+    mine,
+    hidden: withTitles.filter((m) => hiddenIds.has(m.id)),
+    byId: new Map(withTitles.map((m) => [m.id, m])),
+    combos: buildCombos(mine)
+  }
 }
 
 let toastSeq = 0
@@ -54,6 +77,7 @@ export const useData = create<DataState>((set, get) => ({
   playerName: null,
   detectedPlayer: null,
   mine: [],
+  hidden: [],
   byId: new Map(),
   combos: new Map(),
   fileCount: 0,
@@ -98,19 +122,17 @@ export const useData = create<DataState>((set, get) => ({
         ignored: allIgnored,
         playerName: player,
         detectedPlayer: detected,
-        mine,
-        byId: new Map(mine.map((m) => [m.id, m])),
-        combos: buildCombos(mine),
+        ...applyNotes(mine, settings),
         fileCount: res.fileCount,
         loadedAt: Date.now(),
         loadMs: res.ms
       })
       window.lmu.log(
         'info',
-        `Dati caricati: ${res.fileCount} file, ${res.sessions.length} sessioni lette, ${mine.length} con giri di ${player ?? '?'}, ${allIgnored.length} ignorati, ${res.parsedNow} analizzati ora, ${res.ms.toFixed(0)} ms`
+        `Dati caricati: ${res.fileCount} file, ${res.sessions.length} sessioni lette, ${mine.length} con giri di ${player ?? '?'} (${get().hidden.length} nascoste), ${allIgnored.length} ignorati, ${res.parsedNow} analizzati ora, ${res.ms.toFixed(0)} ms`
       )
       if (opts.announceNew) {
-        const added = mine.filter((m) => !before.has(m.id))
+        const added = get().mine.filter((m) => !before.has(m.id))
         if (added.length > 0) {
           const last = added[added.length - 1]
           get().showToast({
@@ -136,6 +158,25 @@ export const useData = create<DataState>((set, get) => ({
     const settings = await window.lmu.setSettings(patch)
     set({ settings })
     await get().load({ silent: get().status === 'ready', fresh: patch.resultsFolder !== undefined })
+  },
+
+  async setSessionTitle(id, title) {
+    const current = get().settings ?? (await window.lmu.getSettings())
+    const titles = { ...current.sessionTitles }
+    const t = title?.replace(/\s+/g, ' ').trim()
+    if (t) titles[id] = t
+    else delete titles[id]
+    const settings = await window.lmu.setSettings({ sessionTitles: titles })
+    set({ settings, ...applyNotes([...get().byId.values()], settings) })
+  },
+
+  async setSessionHidden(id, hidden) {
+    const current = get().settings ?? (await window.lmu.getSettings())
+    const ids = new Set(current.hiddenSessions)
+    if (hidden) ids.add(id)
+    else ids.delete(id)
+    const settings = await window.lmu.setSettings({ hiddenSessions: [...ids] })
+    set({ settings, ...applyNotes([...get().byId.values()], settings) })
   },
 
   showToast(t) {
