@@ -1,0 +1,152 @@
+import { create } from 'zustand'
+import type { AppSettings } from '@shared/api'
+import { clearCache, loadAllSessions } from '../lib/loader'
+import { buildCombos, buildMySessions, identifyPlayer, type ComboRecords, type MySession } from '../lib/stats'
+import type { IgnoredFile, Session } from '../lib/types'
+import { SESSION_TYPE_LABEL } from '../lib/format'
+
+export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
+
+export interface Toast {
+  id: number
+  title: string
+  detail?: string
+  to?: string
+}
+
+interface DataState {
+  status: LoadStatus
+  error: string | null
+  refreshing: boolean
+  progress: { done: number; total: number }
+  settings: AppSettings | null
+  sessions: Session[]
+  ignored: IgnoredFile[]
+  playerName: string | null
+  detectedPlayer: string | null
+  mine: MySession[]
+  byId: Map<string, MySession>
+  combos: Map<string, ComboRecords>
+  fileCount: number
+  loadedAt: number | null
+  loadMs: number
+  toast: Toast | null
+
+  init(): Promise<void>
+  load(opts?: { silent?: boolean; announceNew?: boolean; fresh?: boolean }): Promise<void>
+  updateSettings(patch: Partial<AppSettings>): Promise<void>
+  showToast(t: Omit<Toast, 'id'>): void
+  dismissToast(): void
+}
+
+let toastSeq = 0
+let unsubscribe: (() => void) | null = null
+let initStarted = false
+
+export const useData = create<DataState>((set, get) => ({
+  status: 'idle',
+  error: null,
+  refreshing: false,
+  progress: { done: 0, total: 0 },
+  settings: null,
+  sessions: [],
+  ignored: [],
+  playerName: null,
+  detectedPlayer: null,
+  mine: [],
+  byId: new Map(),
+  combos: new Map(),
+  fileCount: 0,
+  loadedAt: null,
+  loadMs: 0,
+  toast: null,
+
+  async init() {
+    if (initStarted) return
+    initStarted = true
+    const settings = await window.lmu.getSettings()
+    set({ settings })
+    unsubscribe?.()
+    unsubscribe = window.lmu.onFolderChanged(() => {
+      void get().load({ silent: true, announceNew: true })
+    })
+    await get().load()
+  },
+
+  async load(opts = {}) {
+    if (get().refreshing) return
+    const silent = opts.silent ?? get().status === 'ready'
+    if (opts.fresh) await clearCache()
+    set(silent ? { refreshing: true } : { status: 'loading', refreshing: true, error: null, progress: { done: 0, total: 0 } })
+    const before = new Set(get().mine.map((m) => m.id))
+    try {
+      const settings = get().settings ?? (await window.lmu.getSettings())
+      const res = await loadAllSessions((done, total) => {
+        if (!silent) set({ progress: { done, total } })
+      })
+      const detected = identifyPlayer(res.sessions)
+      const player = settings.playerName || detected
+      const { mine, ignored } = player
+        ? buildMySessions(res.sessions, player)
+        : { mine: [], ignored: [] as IgnoredFile[] }
+      const allIgnored = [...res.ignored, ...ignored].sort((a, b) => a.fileName.localeCompare(b.fileName))
+      set({
+        status: 'ready',
+        refreshing: false,
+        settings,
+        sessions: res.sessions,
+        ignored: allIgnored,
+        playerName: player,
+        detectedPlayer: detected,
+        mine,
+        byId: new Map(mine.map((m) => [m.id, m])),
+        combos: buildCombos(mine),
+        fileCount: res.fileCount,
+        loadedAt: Date.now(),
+        loadMs: res.ms
+      })
+      window.lmu.log(
+        'info',
+        `Dati caricati: ${res.fileCount} file, ${res.sessions.length} sessioni lette, ${mine.length} con giri di ${player ?? '?'}, ${allIgnored.length} ignorati, ${res.parsedNow} analizzati ora, ${res.ms.toFixed(0)} ms`
+      )
+      if (opts.announceNew) {
+        const added = mine.filter((m) => !before.has(m.id))
+        if (added.length > 0) {
+          const last = added[added.length - 1]
+          get().showToast({
+            title: added.length === 1 ? 'Nuova sessione caricata' : `${added.length} nuove sessioni caricate`,
+            detail: `${SESSION_TYPE_LABEL[last.type]}: ${last.track}`,
+            to: `/sessioni/${encodeURIComponent(last.id)}`
+          })
+        }
+      }
+    } catch (err) {
+      const message = (err as Error).message
+      window.lmu.log('error', `Caricamento fallito: ${message}`)
+      if (silent && get().status === 'ready') {
+        set({ refreshing: false })
+        get().showToast({ title: 'Aggiornamento non riuscito', detail: message })
+      } else {
+        set({ status: 'error', refreshing: false, error: message })
+      }
+    }
+  },
+
+  async updateSettings(patch) {
+    const settings = await window.lmu.setSettings(patch)
+    set({ settings })
+    await get().load({ silent: get().status === 'ready', fresh: patch.resultsFolder !== undefined })
+  },
+
+  showToast(t) {
+    const id = ++toastSeq
+    set({ toast: { ...t, id } })
+    setTimeout(() => {
+      if (get().toast?.id === id) set({ toast: null })
+    }, 6000)
+  },
+
+  dismissToast() {
+    set({ toast: null })
+  }
+}))

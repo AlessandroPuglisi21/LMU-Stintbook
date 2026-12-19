@@ -1,0 +1,121 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  /* Superfici: notte al muretto box, grigio-blu */
+  --color-ink-950: #0d1219;
+  --color-ink-900: #141b25;
+  --color-ink-850: #18202c;
+  --color-ink-800: #1c2532;
+  --color-ink-700: #263244;
+  --color-ink-600: #34425a;
+
+  --color-fg: #e4e9f1;
+  --color-muted: #8592a6;
+  --color-faint: #5c6a80;
+
+  /* Accento: ciano segnale */
+  --color-accent: #38c8f0;
+  --color-accent-soft: #38c8f01f;
+
+  /* Colori della torre dei tempi */
+  --color-pb: #b36bff;
+  --color-best: #2bd67b;
+  --color-slower: #ffc93c;
+  --color-danger: #ff5c6c;
+
+  --radius-card: 12px;
+  --radius-chip: 6px;
+
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-toast: toast-in 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-ink-950);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    overflow: hidden;
+  }
+  ::selection {
+    background: var(--color-accent-soft);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-ink-700);
+    border-radius: 10px;
+    border: 2px solid var(--color-ink-950);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  select,
+  input {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .card {
+    background: var(--color-ink-900);
+    border: 1px solid var(--color-ink-700);
+    border-radius: var(--radius-card);
+  }
+  /* Numeri e tempi: monospazio, cifre tabellari */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .label {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--color-muted);
+  }
+  .t-pb { color: var(--color-pb); }
+  .t-best { color: var(--color-best); }
+  .t-slower { color: var(--color-slower); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Recharts: niente contorno di focus sul wrapper SVG */
+.recharts-wrapper:focus,
+.recharts-surface:focus {
+  outline: none;
+}
