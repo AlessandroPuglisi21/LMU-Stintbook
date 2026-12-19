@@ -18,6 +18,7 @@ import {
 } from '../src/renderer/src/lib/stats'
 import { fmtDate, fmtDelta, fmtDuration, fmtKm, fmtLap } from '../src/renderer/src/lib/format'
 import { classLabel } from '../src/renderer/src/lib/classes'
+import { buildRivals, myPlacing, sessionField, trackRanking } from '../src/renderer/src/lib/field'
 import type { IgnoredFile, Session } from '../src/renderer/src/lib/types'
 
 const folder = process.argv[2] ?? DEFAULT_RESULTS_FOLDER
@@ -126,6 +127,27 @@ if (top) {
   for (const m of improvementReport(top).messages) line(`  ${m}`)
   line()
 }
+
+// Altri piloti: classifiche di sessione, confronti diretti, classifica per pista
+const fieldSizes = mine.map((m) => sessionField(m.session, player).length)
+const humans = mine.reduce((a, m) => a + sessionField(m.session, player).filter((e) => e.isHuman && !e.isMe).length, 0)
+line(`Altri piloti: ${fieldSizes.reduce((a, b) => a + b, 0) - mine.length} presenze (${humans} umani), fino a ${Math.max(...fieldSizes)} per sessione`)
+const rivals = buildRivals(mine, player).sort((a, b) => b.meetings.length - a.meetings.length)
+line(`Piloti umani incontrati: ${rivals.length}`)
+for (const r of rivals.slice(0, 5)) {
+  line(`  ${r.name.padEnd(24)} ${r.meetings.length} sessioni, davanti in gara ${r.racesAhead}/${r.races}, più veloce sul giro ${r.lapsFaster}/${r.laps}, distacco tipico ${fmtDelta(r.lapGap)}`)
+}
+const lastRace = [...mine].reverse().find((m) => m.type === 'R' && myPlacing(m, player))
+if (lastRace) {
+  const p = myPlacing(lastRace, player)
+  line(`Ultima gara con avversari: ${fmtDate(lastRace.date)} ${lastRace.track}, P${p?.pos} su ${p?.of} in classe`)
+}
+if (top) {
+  const rank = trackRanking(mine, top.track, top.carClass, player)
+  const idx = rank.findIndex((r) => r.isMe)
+  line(`Classifica piloti a ${top.track} (${classLabel(top.carClass)}): ${idx + 1}° su ${rank.length}, primo ${rank[0]?.name} ${fmtLap(rank[0]?.time)}`)
+}
+line()
 
 line(`File scartati (${ignored.length}):`)
 for (const i of ignored) line(`  ${i.fileName}: ${i.reason}`)

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { useData } from '../store/data'
 import { PERIOD_DAYS, PERIOD_LABEL, useUi, type Period, type SessionSortKey } from '../store/ui'
 import { uniqueSorted, type MySession } from '../lib/stats'
+import { myPlacing } from '../lib/field'
 import { classInfo } from '../lib/classes'
 import { fmtDate, fmtTime } from '../lib/format'
 import { sessionPath } from '../lib/routes'
@@ -19,6 +20,7 @@ import { Button } from '../components/Button'
 interface Row {
   ms: MySession
   delta: number | null
+  placing: { pos: number; of: number } | null
 }
 
 function compare(a: Row, b: Row, key: SessionSortKey): number {
@@ -37,6 +39,8 @@ function compare(a: Row, b: Row, key: SessionSortKey): number {
       return classInfo(a.ms.carClass).order - classInfo(b.ms.carClass).order
     case 'laps':
       return a.ms.laps.length - b.ms.laps.length
+    case 'pos':
+      return nullsLast(a.placing?.pos ?? null, b.placing?.pos ?? null)
     case 'best':
       return nullsLast(a.ms.bestTime, b.ms.bestTime)
     case 'delta':
@@ -54,6 +58,7 @@ const TYPE_OPTIONS: Array<{ value: SessionType | ''; label: string }> = [
 export default function Sessions() {
   const mine = useData((s) => s.mine)
   const combos = useData((s) => s.combos)
+  const playerName = useData((s) => s.playerName) ?? ''
   const filters = useUi((s) => s.sessionFilters)
   const setFilters = useUi((s) => s.setSessionFilters)
   const reset = useUi((s) => s.resetSessionFilters)
@@ -84,11 +89,11 @@ export default function Sessions() {
       )
       .map((ms) => {
         const pb = combos.get(ms.key)?.bestLap?.time ?? null
-        return { ms, delta: ms.bestTime !== null && pb !== null ? ms.bestTime - pb : null }
+        return { ms, delta: ms.bestTime !== null && pb !== null ? ms.bestTime - pb : null, placing: myPlacing(ms, playerName) }
       })
     const dir = sort.dir === 'asc' ? 1 : -1
     return list.sort((a, b) => compare(a, b, sort.key) * dir || b.ms.date - a.ms.date)
-  }, [mine, combos, filters, sort])
+  }, [mine, combos, filters, sort, playerName])
 
   const active = Boolean(filters.track || filters.car || filters.carClass || filters.type || filters.period !== 'all')
 
@@ -130,12 +135,13 @@ export default function Sessions() {
                   <SortHeader label="Auto" sortKey="car" current={sort} onSort={setSort} />
                   <SortHeader label="Classe" sortKey="carClass" current={sort} onSort={setSort} />
                   <SortHeader label="Giri" sortKey="laps" current={sort} onSort={setSort} align="right" />
+                  <SortHeader label="Posizione" sortKey="pos" current={sort} onSort={setSort} align="right" />
                   <SortHeader label="Giro migliore" sortKey="best" current={sort} onSort={setSort} align="right" />
                   <SortHeader label="Dal record" sortKey="delta" current={sort} onSort={setSort} align="right" />
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ ms, delta }) => (
+                {rows.map(({ ms, delta, placing }) => (
                   <tr
                     key={ms.id}
                     tabIndex={0}
@@ -152,6 +158,16 @@ export default function Sessions() {
                     <td className="max-w-[240px] truncate text-muted">{ms.car}</td>
                     <td className="text-muted"><ClassBadge carClass={ms.carClass} /></td>
                     <td className="num text-right text-muted">{ms.laps.length}</td>
+                    <td className="num text-right" title={placing ? `Posizione nella tua classe su ${placing.of} piloti` : undefined}>
+                      {placing ? (
+                        <>
+                          <span className={placing.pos <= 3 ? 'text-fg' : 'text-muted'}>P{placing.pos}</span>
+                          <span className="text-faint"> / {placing.of}</span>
+                        </>
+                      ) : (
+                        <span className="text-faint">—</span>
+                      )}
+                    </td>
                     <td className="text-right">
                       <LapTime value={ms.bestTime} color={delta !== null && Math.abs(delta) < 0.0005 ? 'pb' : 'none'} />
                     </td>

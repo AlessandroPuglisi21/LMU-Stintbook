@@ -12,7 +12,7 @@ import {
   type ComboRecords,
   type MySession
 } from '../lib/stats'
-import { fmtDateLong, fmtDelta, fmtDuration, fmtLength, fmtPct, fmtSpeed, SESSION_TYPE_LABEL } from '../lib/format'
+import { fmtDateLong, fmtDelta, fmtDuration, fmtLength, fmtPct, fmtSpeed, plural, SESSION_TYPE_LABEL } from '../lib/format'
 import { trackPath } from '../lib/routes'
 import type { Lap, TrackLimitEvent } from '../lib/types'
 import { Page } from '../components/Page'
@@ -23,6 +23,7 @@ import { ClassBadge } from '../components/Badges'
 import { LapTime } from '../components/Time'
 import { Segmented } from '../components/Segmented'
 import { EmptyState } from '../components/EmptyState'
+import { Standings } from '../components/Standings'
 import { LapTimesChart, type LapPoint } from '../charts/LapTimesChart'
 import { SectorDeltaChart, type SectorRow } from '../charts/SectorDeltaChart'
 import { MultiLineChart, type MultiRow } from '../charts/MultiLineChart'
@@ -61,9 +62,9 @@ const TL_LABEL: Record<string, string> = {
 const tlLabel = (t: TrackLimitEvent): string => TL_LABEL[t.resolution] ?? t.resolution
 
 const FINISH_LABEL: Record<string, string> = {
-  'Finished Normally': 'arrivato',
-  DNF: 'ritirato',
-  DQ: 'squalificato'
+  'Finished Normally': 'al traguardo',
+  DNF: 'ritiro',
+  DQ: 'squalifica'
 }
 
 const pct1 = (v: number): string => `${v.toFixed(1).replace('.', ',')}%`
@@ -118,8 +119,13 @@ function Summary({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined
         {ms.type === 'R' ? (
           <Figure
             label="Risultato"
-            value={`P${me.position ?? '—'}`}
-            note={[me.gridPos ? `partito P${me.gridPos}` : null, FINISH_LABEL[me.finishStatus] ?? null, `${me.pitstops} soste`]
+            value={`P${me.classPosition ?? me.position ?? '—'}`}
+            note={[
+              me.classPosition !== null && me.position !== null && me.classPosition !== me.position ? `in classe, P${me.position} assoluto` : null,
+              (me.classGridPos ?? me.gridPos) ? `partenza P${me.classGridPos ?? me.gridPos}` : null,
+              FINISH_LABEL[me.finishStatus] ?? null,
+              plural(me.pitstops, 'sosta', 'soste')
+            ]
               .filter(Boolean)
               .join(', ')}
           />
@@ -416,6 +422,7 @@ export default function SessionDetail() {
         <Summary ms={ms} combo={combo} />
         <Facts ms={ms} />
       </div>
+      <Standings ms={ms} />
       <Charts ms={ms} combo={combo} />
       <LapTable ms={ms} combo={combo} />
       <p className="-mt-6 text-[12px] text-faint">

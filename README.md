@@ -18,14 +18,15 @@ Il percorso si cambia in **Impostazioni** (pulsante "Scegli cartella"). Quando L
 
 ## Pagine
 
-In alto ci sono tre voci: **Panoramica**, **Sessioni** e **Piste**. Le impostazioni si aprono con l'icona a destra.
+In alto ci sono quattro voci: **Panoramica**, **Sessioni**, **Piste** e **Piloti**. Le impostazioni si aprono con l'icona a destra.
 
 | Pagina | Cosa mostra |
 |---|---|
 | **Panoramica** | L'ultima sessione con il giro migliore in grande, le sessioni recenti, i record battuti e le piste più guidate |
-| **Sessioni** | Tutte le sessioni con filtri (tipo, pista, auto, classe, periodo) e ordinamento per colonna |
-| **Dettaglio sessione** | Giro migliore e settori, giro ideale, passo, costanza, limiti della pista, un grafico a scelta (tempi, settori, gomme, carburante, posizione) e la tabella dei giri |
-| **Piste** | Elenco delle piste con il record. Nella pagina di una pista scegli l'auto e vedi record, migliori settori, andamento del giro migliore, dove migliorare, passo e costanza, e la classifica dei tuoi tempi |
+| **Sessioni** | Tutte le sessioni con la tua posizione in classe, filtri (tipo, pista, auto, classe, periodo) e ordinamento per colonna |
+| **Dettaglio sessione** | Classifica con tutti i piloti (distacchi, giro migliore, settori, passo, soste, posizioni guadagnate), giro migliore e settori, giro ideale, passo, costanza, limiti della pista, un grafico a scelta (tempi, settori, gomme, carburante, posizione) e la tabella dei giri |
+| **Piste** | Elenco delle piste con il record. Nella pagina di una pista scegli l'auto e vedi record, migliori settori, andamento del giro migliore, dove migliorare, passo e costanza, dove ti piazzi tra i piloti incontrati online e la classifica dei tuoi tempi |
+| **Piloti** | I piloti incontrati online: in quante gare hai chiuso davanti, chi va più forte sul giro, distacco tipico; per ognuno l'elenco delle sessioni insieme |
 | **Impostazioni** | Cartella dei risultati, nome del pilota, file ignorati |
 
 ### Colori dei tempi

@@ -7,7 +7,8 @@ import logoUrl from '../assets/logo.png'
 const NAV = [
   { to: '/', label: 'Panoramica', end: true },
   { to: '/sessioni', label: 'Sessioni', end: false },
-  { to: '/piste', label: 'Piste', end: false }
+  { to: '/piste', label: 'Piste', end: false },
+  { to: '/piloti', label: 'Piloti', end: false }
 ]
 
 export function TopBar() {

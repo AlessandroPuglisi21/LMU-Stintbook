@@ -10,6 +10,8 @@ import Sessions from './pages/Sessions'
 import SessionDetail from './pages/SessionDetail'
 import Tracks from './pages/Tracks'
 import TrackDetail from './pages/TrackDetail'
+import Drivers from './pages/Drivers'
+import DriverDetail from './pages/DriverDetail'
 import Settings from './pages/Settings'
 
 function Content() {
@@ -33,6 +35,8 @@ function Content() {
         <Route path="/sessioni/:id" element={<SessionDetail />} />
         <Route path="/piste" element={<Tracks />} />
         <Route path="/piste/:track" element={<TrackDetail />} />
+        <Route path="/piloti" element={<Drivers />} />
+        <Route path="/piloti/:name" element={<DriverDetail />} />
         <Route path="/impostazioni" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

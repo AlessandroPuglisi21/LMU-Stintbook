@@ -25,3 +25,9 @@ export function Delta({ value, className = '' }: { value: number | null | undefi
   if (Math.abs(value) < 0.0005) return <span className={`text-[11px] font-semibold tracking-wide t-pb ${className}`}>PB</span>
   return <span className={`num ${value < 0 ? 't-best' : 'text-muted'} ${className}`}>{fmtDelta(value)}</span>
 }
+
+/** Differenza tra me e un altro pilota: negativa = sono più veloce (verde), positiva attenuata. */
+export function Gap({ value, className = '' }: { value: number | null | undefined; className?: string }) {
+  if (value == null || !Number.isFinite(value)) return <span className={`num text-faint ${className}`}>—</span>
+  return <span className={`num ${value < -0.0005 ? 't-best' : 'text-muted'} ${className}`}>{fmtDelta(value)}</span>
+}

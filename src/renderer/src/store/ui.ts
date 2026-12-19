@@ -11,7 +11,9 @@ export interface SessionFilters {
   period: Period
 }
 
-export type SessionSortKey = 'date' | 'type' | 'track' | 'car' | 'carClass' | 'laps' | 'best' | 'delta'
+export type SessionSortKey = 'date' | 'type' | 'track' | 'car' | 'carClass' | 'laps' | 'pos' | 'best' | 'delta'
+
+export type DriverSortKey = 'name' | 'sessions' | 'races' | 'laps' | 'gap' | 'last'
 
 interface UiState {
   sessionFilters: SessionFilters
@@ -19,6 +21,10 @@ interface UiState {
   setSessionFilters(patch: Partial<SessionFilters>): void
   resetSessionFilters(): void
   setSessionSort(key: SessionSortKey): void
+  driverQuery: string
+  driverSort: { key: DriverSortKey; dir: 'asc' | 'desc' }
+  setDriverQuery(q: string): void
+  setDriverSort(key: DriverSortKey): void
 }
 
 const EMPTY_FILTERS: SessionFilters = { track: '', car: '', carClass: '', type: '', period: 'all' }
@@ -42,6 +48,16 @@ export const PERIOD_LABEL: Record<Period, string> = {
 export const useUi = create<UiState>((set) => ({
   sessionFilters: EMPTY_FILTERS,
   sessionSort: { key: 'date', dir: 'desc' },
+  driverQuery: '',
+  driverSort: { key: 'sessions', dir: 'desc' },
+  setDriverQuery: (q) => set({ driverQuery: q }),
+  setDriverSort: (key) =>
+    set((s) => ({
+      driverSort:
+        s.driverSort.key === key
+          ? { key, dir: s.driverSort.dir === 'asc' ? 'desc' : 'asc' }
+          : { key, dir: key === 'name' || key === 'gap' ? 'asc' : 'desc' }
+    })),
   setSessionFilters: (patch) => set((s) => ({ sessionFilters: { ...s.sessionFilters, ...patch } })),
   resetSessionFilters: () => set({ sessionFilters: EMPTY_FILTERS }),
   setSessionSort: (key) =>

@@ -26,6 +26,7 @@ import { ClassBadge, TypeLabel } from '../components/Badges'
 import { LapTime } from '../components/Time'
 import { EmptyState } from '../components/EmptyState'
 import { Insights } from '../components/Insights'
+import { TrackRanking } from '../components/TrackRanking'
 import { ProgressChart, type ProgressRow } from '../charts/ProgressChart'
 import { SectorDeltaChart, type SectorRow } from '../charts/SectorDeltaChart'
 import { MultiLineChart, type MultiRow } from '../charts/MultiLineChart'
@@ -163,6 +164,8 @@ export default function TrackDetail() {
   const pace = useMemo(() => bestRacePace(filtered), [filtered])
   const combo = selectedCar ? combos.get(comboKey(track, selectedCar)) : undefined
   const back = { to: '/piste', label: 'Piste' }
+  // Classe per il confronto con gli altri: quella dell'auto scelta, o la più usata qui.
+  const rankClass = selectedClass ?? carStats.find((c) => c.car === selectedCar)?.carClass ?? carStats[0]?.carClass ?? null
 
   if (onTrack.length === 0) {
     return (
@@ -242,6 +245,8 @@ export default function TrackDetail() {
       {!selectedCar && board.length > 0 && (
         <p className="-mt-4 text-[13px] text-muted">Scegli un'auto in alto a destra per vedere come stai migliorando sessione dopo sessione.</p>
       )}
+
+      {rankClass && <TrackRanking track={track} carClass={rankClass} />}
 
       {board.length > 0 && (
         <Section title="Classifica dei tuoi tempi" aside="Il giro migliore di ogni sessione, dal più veloce">
