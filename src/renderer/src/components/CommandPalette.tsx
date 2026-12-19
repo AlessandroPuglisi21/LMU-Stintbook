@@ -13,6 +13,7 @@ import { carPath, driverPath, sessionPath, trackPath } from '../lib/routes'
 import { matches } from './Popover'
 import { NumberPanel } from './NumberPanel'
 import { TrackMap } from './TrackMap'
+import { Helmet } from './Helmet'
 
 interface Item {
   id: string
@@ -106,7 +107,7 @@ function Palette({ onClose }: { onClose: () => void }) {
     }
     if (q) {
       for (const r of sources.rivals.filter((r) => matches(r.name, q)).slice(0, 5)) {
-        out.push({ id: `d-${r.name}`, group: 'Piloti', title: r.name, detail: plural(r.meetings.length, 'sessione insieme', 'sessioni insieme'), icon: Users, run: go(driverPath(r.name)) })
+        out.push({ id: `d-${r.name}`, group: 'Piloti', title: r.name, detail: plural(r.meetings.length, 'sessione insieme', 'sessioni insieme'), visual: <Helmet name={r.name} size={26} />, run: go(driverPath(r.name)) })
       }
     }
     const sessions = sources.sessions.filter((s) => matches(`${s.track} ${s.car} ${SESSION_TYPE_LABEL[s.type]} ${fmtDate(s.date)} ${classInfo(s.carClass).label}`, q)).slice(0, q ? 6 : 5)

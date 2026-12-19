@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { useData } from '../store/data'
 import { PERIOD_DAYS, PERIOD_LABEL, useUi, type Period, type SessionSortKey } from '../store/ui'
@@ -19,6 +19,7 @@ import { ClassBadge, TypeLabel } from '../components/Badges'
 import { Delta, LapTime } from '../components/Time'
 import { EmptyState } from '../components/EmptyState'
 import { Button } from '../components/Button'
+import { Pager, slicePage, usePage, useRowsPerPage } from '../components/Pager'
 
 interface Row {
   ms: MySession
@@ -84,6 +85,21 @@ export default function Sessions() {
     return list.sort((a, b) => compare(a, b, sort.key) * dir || b.ms.date - a.ms.date)
   }, [mine, combos, filters, sort, playerName, ctx])
 
+  const tableRef = useRef<HTMLDivElement>(null)
+  const pageSize = useRowsPerPage(tableRef, 43)
+  const [pageParam, setPage] = usePage()
+  const { items, page } = slicePage(rows, pageParam, pageSize)
+
+  // Filtri, ordinamento o contesto cambiati: si riparte dalla prima pagina (non al primo render,
+  // così tornando dal dettaglio di una sessione si ritrova la pagina di prima).
+  const viewKey = JSON.stringify([filters, sort, ctx])
+  const lastKey = useRef(viewKey)
+  useEffect(() => {
+    if (lastKey.current === viewKey) return
+    lastKey.current = viewKey
+    setPage(1)
+  }, [viewKey, setPage])
+
   const active = Boolean(filters.type || filters.period !== 'all')
   const narrowed = active || hasContext(ctx)
 
@@ -112,9 +128,9 @@ export default function Sessions() {
             Prova ad allargare il periodo, a togliere un filtro o a cambiare classe, auto o pista in alto.
           </EmptyState>
         ) : (
-          <div className="-mx-3">
+          <div ref={tableRef} className="-mx-3">
             <table className="sheet">
-              <thead className="sticky top-0 z-10 bg-ink-950">
+              <thead>
                 <tr>
                   <SortHeader label="Data" sortKey="date" current={sort} onSort={setSort} />
                   <SortHeader label="Tipo" sortKey="type" current={sort} onSort={setSort} />
@@ -129,7 +145,7 @@ export default function Sessions() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ ms, delta, placing }) => (
+                {items.map(({ ms, delta, placing }) => (
                   <tr
                     key={ms.id}
                     tabIndex={0}
@@ -167,6 +183,9 @@ export default function Sessions() {
                 ))}
               </tbody>
             </table>
+            <div className="px-3">
+              <Pager page={page} pageSize={pageSize} total={rows.length} onPage={setPage} noun={['sessione', 'sessioni']} />
+            </div>
           </div>
         )}
       </div>

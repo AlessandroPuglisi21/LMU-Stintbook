@@ -7,6 +7,7 @@ import { fmtDate, fmtDelta } from '../lib/format'
 import { driverPath, sessionPath } from '../lib/routes'
 import { Section } from './Section'
 import { LapTime } from './Time'
+import { Helmet } from './Helmet'
 
 const TOP = 10
 
@@ -68,17 +69,22 @@ export function TrackRanking({ track, carClass }: { track: string; carClass: str
                   title="Apri la sessione di questo giro"
                 >
                   <td className="num text-muted">{v.pos}</td>
-                  <td className="max-w-[260px] truncate">
-                    {v.row.isMe ? (
-                      <>
-                        {v.row.name}
-                        <span className="ml-2 text-[11px] text-muted">tu</span>
-                      </>
-                    ) : (
-                      <Link to={driverPath(v.row.name)} className="hover:underline" onClick={(e) => e.stopPropagation()}>
-                        {v.row.name}
-                      </Link>
-                    )}
+                  <td className="max-w-[280px]">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Helmet name={v.row.name} />
+                      <span className="truncate">
+                        {v.row.isMe ? (
+                          <>
+                            {v.row.name}
+                            <span className="ml-2 text-[11px] text-muted">tu</span>
+                          </>
+                        ) : (
+                          <Link to={driverPath(v.row.name, v.row.sessionId)} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                            {v.row.name}
+                          </Link>
+                        )}
+                      </span>
+                    </span>
                   </td>
                   <td className="text-right">
                     <LapTime value={v.row.time} color={v.pos === 1 ? 'best' : 'none'} className="font-semibold" />

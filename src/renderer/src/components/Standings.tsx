@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { useNavigate } from 'react-router'
 import { useData } from '../store/data'
 import { fieldClasses, raceGap, sessionField, standings, type FieldEntry, type RaceGap } from '../lib/field'
 import { SECTORS, sessionPaceLabel, type MySession } from '../lib/stats'
@@ -10,6 +10,7 @@ import { Section } from './Section'
 import { Segmented } from './Segmented'
 import { ClassBadge } from './Badges'
 import { LapTime } from './Time'
+import { Helmet } from './Helmet'
 
 function GapCell({ gap }: { gap: RaceGap }) {
   switch (gap.kind) {
@@ -28,19 +29,16 @@ function GapCell({ gap }: { gap: RaceGap }) {
 
 function DriverCell({ e }: { e: FieldEntry }) {
   return (
-    <div className="min-w-0 max-w-[260px]">
-      <div className="truncate">
-        {e.isHuman && !e.isMe ? (
-          <Link to={driverPath(e.name)} className="hover:underline" onClick={(ev) => ev.stopPropagation()}>
-            {e.name}
-          </Link>
-        ) : (
-          e.name
-        )}
-        {e.isMe && <span className="ml-2 text-[11px] text-muted">tu</span>}
-        {!e.isHuman && <span className="ml-2 text-[11px] text-faint">IA</span>}
+    <div className="flex min-w-0 max-w-[290px] items-center gap-2.5">
+      <Helmet name={e.name} size={24} />
+      <div className="min-w-0">
+        <div className="truncate">
+          {e.name}
+          {e.isMe && <span className="ml-2 text-[11px] text-muted">tu</span>}
+          {!e.isHuman && <span className="ml-2 text-[11px] text-faint">IA</span>}
+        </div>
+        <div className="truncate text-[12px] text-faint">{e.driver.carType}</div>
       </div>
-      <div className="truncate text-[12px] text-faint">{e.driver.carType}</div>
     </div>
   )
 }
@@ -50,6 +48,7 @@ const ordinal = (n: number): string => `${n}°`
 /** Classifica della sessione con tutti i piloti: la mia riga evidenziata. */
 export function Standings({ ms }: { ms: MySession }) {
   const playerName = useData((s) => s.playerName) ?? ''
+  const navigate = useNavigate()
   const field = useMemo(() => sessionField(ms.session, playerName), [ms, playerName])
   const multiClass = fieldClasses(field).length > 1
   const [scope, setScope] = useState<'class' | 'all'>('class')
@@ -154,7 +153,14 @@ export function Standings({ ms }: { ms: MySession }) {
               const grid = cls ? e.driver.classGridPos : e.driver.gridPos
               const moved = grid !== null && e.driver.finishStatus !== 'DNF' && e.driver.finishStatus !== 'DQ' ? grid - pos : null
               return (
-                <tr key={e.name} className={e.isMe ? 'me-row' : ''}>
+                <tr
+                  key={e.name}
+                  className={e.isMe ? 'me-row' : 'row-link'}
+                  tabIndex={e.isMe ? undefined : 0}
+                  onClick={e.isMe ? undefined : () => navigate(driverPath(e.name, ms.id))}
+                  onKeyDown={e.isMe ? undefined : (ev) => ev.key === 'Enter' && navigate(driverPath(e.name, ms.id))}
+                  title={e.isMe ? undefined : `Confronta i tuoi giri con quelli di ${e.name}`}
+                >
                   <td className="num text-muted">{pos}</td>
                   <td>
                     <DriverCell e={e} />
@@ -212,7 +218,7 @@ export function Standings({ ms }: { ms: MySession }) {
         </table>
       </div>
       <p className="mt-3 text-[12px] text-faint">
-        In verde il giro e i settori più veloci della classifica. Settori: il migliore di ogni pilota, anche da giri diversi. Passo: media dei giri puliti, almeno 3.
+        Clic su un pilota per confrontare i giri e i settori con i tuoi. In verde il giro e i settori più veloci della classifica. Settori: il migliore di ogni pilota, anche da giri diversi. Passo: media dei giri puliti, almeno 3.
       </p>
     </Section>
   )

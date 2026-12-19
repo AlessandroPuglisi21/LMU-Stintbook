@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router'
 import { useData } from '../store/data'
 import { useUi, type DriverSortKey } from '../store/ui'
@@ -10,6 +10,8 @@ import { Page } from '../components/Page'
 import { SortHeader } from '../components/SortHeader'
 import { Gap } from '../components/Time'
 import { EmptyState } from '../components/EmptyState'
+import { Helmet } from '../components/Helmet'
+import { Pager, slicePage, usePage, useRowsPerPage } from '../components/Pager'
 
 function compare(a: Rival, b: Rival, key: DriverSortKey): number {
   const nullsLast = (x: number | null, y: number | null): number =>
@@ -61,6 +63,18 @@ export default function Drivers() {
       .sort((a, b) => compare(a, b, sort.key) * dir || b.meetings.length - a.meetings.length || b.last - a.last)
   }, [rivals, query, sort])
 
+  const tableRef = useRef<HTMLDivElement>(null)
+  const pageSize = useRowsPerPage(tableRef, 39)
+  const [pageParam, setPage] = usePage()
+  const { items, page } = slicePage(rows, pageParam, pageSize)
+  const viewKey = JSON.stringify([query, sort, ctx])
+  const lastKey = useRef(viewKey)
+  useEffect(() => {
+    if (lastKey.current === viewKey) return
+    lastKey.current = viewKey
+    setPage(1)
+  }, [viewKey, setPage])
+
   const onlineSessions = scoped.filter((m) => m.session.setting === 'Multiplayer').length
 
   return (
@@ -84,9 +98,9 @@ export default function Drivers() {
       ) : rows.length === 0 ? (
         <EmptyState title={`Nessun pilota con "${query}" nel nome`} />
       ) : (
-        <div className="-mx-3">
+        <div ref={tableRef} className="-mx-3">
           <table className="sheet">
-            <thead className="sticky top-0 z-10 bg-ink-950">
+            <thead>
               <tr>
                 <SortHeader label="Pilota" sortKey="name" current={sort} onSort={setSort} />
                 <th className="text-left">Auto</th>
@@ -98,7 +112,7 @@ export default function Drivers() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {items.map((r) => (
                 <tr
                   key={r.name}
                   tabIndex={0}
@@ -106,7 +120,12 @@ export default function Drivers() {
                   onClick={() => navigate(driverPath(r.name))}
                   onKeyDown={(e) => e.key === 'Enter' && navigate(driverPath(r.name))}
                 >
-                  <td className="max-w-[240px] truncate font-medium">{r.name}</td>
+                  <td className="max-w-[260px] font-medium">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Helmet name={r.name} />
+                      <span className="truncate">{r.name}</span>
+                    </span>
+                  </td>
                   <td className="max-w-[220px] truncate text-muted">{r.cars[0]}{r.cars.length > 1 ? ` e altre ${r.cars.length - 1}` : ''}</td>
                   <td className="num text-right text-muted">{r.meetings.length}</td>
                   <td className="text-right"><Score won={r.racesAhead} of={r.races} /></td>
@@ -119,6 +138,9 @@ export default function Drivers() {
               ))}
             </tbody>
           </table>
+          <div className="px-3">
+            <Pager page={page} pageSize={pageSize} total={rows.length} onPage={setPage} noun={['pilota', 'piloti']} />
+          </div>
         </div>
       )}
     </Page>

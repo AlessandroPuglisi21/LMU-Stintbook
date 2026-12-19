@@ -161,7 +161,7 @@ export default function Home() {
       <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-10">
         <Section title="Sessioni recenti" aside={<Link to="/sessioni" className="link">Tutte le sessioni</Link>}>
           <Stagger className="flex flex-col gap-2.5">
-            {data.recent.slice(1).map((ms) => (
+            {data.recent.slice(0, 6).map((ms) => (
               <StaggerItem key={ms.id}>
                 <SessionCard ms={ms} pb={combos.get(ms.key)?.bestLap?.time ?? null} record={data.recordIds.has(ms.id)} />
               </StaggerItem>

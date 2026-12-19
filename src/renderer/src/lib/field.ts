@@ -80,7 +80,8 @@ export function raceGap(entry: FieldEntry, leader: FieldEntry): RaceGap {
   if (laps > 0) return { kind: 'laps', laps }
   const a = raceElapsed(entry.driver)
   const b = raceElapsed(leader.driver)
-  return a !== null && b !== null ? { kind: 'time', seconds: a - b } : { kind: 'unknown' }
+  // Davanti al primo con gli stessi giri vuol dire una penalità non compresa nel tempo del file: meglio nessun numero.
+  return a !== null && b !== null && a - b >= -0.0005 ? { kind: 'time', seconds: a - b } : { kind: 'unknown' }
 }
 
 /** Posizione e numero di partecipanti nella mia classe (per l'elenco delle sessioni). */

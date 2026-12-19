@@ -21,6 +21,7 @@ import { classLabel } from '../src/renderer/src/lib/classes'
 import { buildRivals, myPlacing, sessionField, trackRanking } from '../src/renderer/src/lib/field'
 import type { IgnoredFile, Session } from '../src/renderer/src/lib/types'
 import { trackMap } from '../src/renderer/src/lib/trackmaps'
+import { duelOf, duelRows, duelSentence, pickLap } from '../src/renderer/src/lib/duel'
 
 const folder = process.argv[2] ?? DEFAULT_RESULTS_FOLDER
 const parseXml = (text: string): XDocument =>
@@ -149,6 +150,22 @@ if (top) {
   line(`Classifica piloti a ${top.track} (${classLabel(top.carClass)}): ${idx + 1}° su ${rank.length}, primo ${rank[0]?.name} ${fmtLap(rank[0]?.time)}`)
 }
 line()
+
+// Confronto giro per giro con il pilota più vicino nell'ultima gara con avversari
+if (lastRace) {
+  const field = sessionField(lastRace.session, player)
+  const me = field.find((e) => e.isMe)
+  const rivalsInClass = field.filter((e) => !e.isMe && e.driver.carClass === lastRace.carClass && e.stats.bestTime !== null)
+  const them = rivalsInClass.sort((a, b) => Math.abs((a.stats.bestTime as number) - (me?.stats.bestTime ?? 0)) - Math.abs((b.stats.bestTime as number) - (me?.stats.bestTime ?? 0)))[0]
+  if (me && them) {
+    const rows = duelRows(me, them, true)
+    const a = pickLap(me, 'best')
+    const b = pickLap(them, 'best')
+    line(`Confronto con ${them.name} (${lastRace.track}): ${rows.length} giri, distacco finale ${fmtDelta(rows.filter((r) => r.gap !== null).at(-1)?.gap ?? null)}`)
+    if (a && b) line(`  ${duelSentence(duelOf(a, b), them.name)}`)
+    line()
+  }
+}
 
 // Mappe dei tracciati: ogni pista guidata deve avere un contorno, con lunghezza vicina a TrackLength
 const tracksSeen = new Map<string, { venue: string; length: number }>()
