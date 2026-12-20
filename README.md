@@ -1,82 +1,91 @@
+<p align="center">
+  <img src="build/logo.png" alt="LMU Stintbook logo" width="200">
+</p>
+
 # LMU Stintbook
 
-App desktop per Windows che legge i file dei risultati di **Le Mans Ultimate** e mostra i tuoi tempi, i record personali, i settori, il passo gara e i progressi nel tempo.
+A Windows desktop app that reads the results files written by **Le Mans Ultimate** and turns them into your lap times, personal bests, sectors, race pace and progress over time.
 
-Funziona completamente offline: nessun server, nessuna porta aperta. Legge la cartella dei risultati **in sola lettura**.
+It works entirely offline: no account, no server, no open ports. The results folder is opened **read-only**, and nothing in it is ever changed.
 
-## Come si usa
+> The interface is currently available in **Italian only**. More languages may come later.
 
-Doppio clic sul collegamento **LMU Stintbook** sul Desktop.
+## Install
 
-Al primo avvio l'app trova da sola la cartella dei risultati di LMU tramite Steam (registro di Windows e librerie di Steam), per esempio:
+1. Download `LMU-Stintbook-Setup.exe` from the [Releases](../../releases) page.
+2. Run it. It installs for your Windows user only and needs no administrator rights.
+
+The installer is not code-signed yet, so Windows SmartScreen may show a warning. Choose **More info → Run anyway**.
+
+The installed app keeps itself up to date from the GitHub releases. It checks at startup and every 6 hours, downloads in the background and installs when you close it. You can turn this off in Settings (Impostazioni → Aggiornamenti). Checking for updates is the only time the app goes online, and it only ever contacts GitHub.
+
+## First start
+
+The app finds the Le Mans Ultimate results folder on its own by asking Steam (Windows registry and Steam library folders), for example:
 
 ```
 C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\Log\Results
 ```
 
-Se non la trova, una schermata spiega come recuperarla da Steam (Libreria → clic destro su Le Mans Ultimate → Gestisci → Sfoglia i file locali → UserData\Log\Results) e permette di sceglierla. Il percorso si cambia anche in **Impostazioni** (pulsante "Scegli cartella").
-Il pilota viene riconosciuto in automatico: è il nome che compare come giocatore nel maggior numero di sessioni. Quando LMU salva una nuova sessione, l'app si aggiorna da sola e mostra l'avviso "Nuova sessione caricata".
+If it cannot find the folder, a screen explains how to locate it in Steam and lets you pick it: Library → right-click Le Mans Ultimate → Manage → Browse local files → `UserData\Log\Results`. You can change the folder later in Settings.
 
-## Pagine
+Your driver is recognised automatically as the name that appears as the player in the most sessions. When the game saves a new session, the app picks it up by itself.
 
-In alto ci sono cinque voci: **Panoramica**, **Sessioni**, **Garage**, **Piste** e **Piloti**. Le impostazioni si aprono con l'icona a destra.
+## What it shows
 
-**Cerca tutto con Ctrl+K** (o col campo "Cerca" in alto): piste, auto, piloti, sessioni e azioni, scegliendo con le frecce e Invio.
-
-**Stai guardando**: sotto la barra in alto scegli Classe → Auto → Pista. La scelta vale in tutte le pagine (panoramica, sessioni, garage, piste, piloti) e resta salvata alla riapertura. "Azzera" la toglie.
-
-| Pagina | Cosa mostra |
+| Page | Contents |
 |---|---|
-| **Panoramica** | L'ultima sessione in grande con la mappa della pista, i numeri degli ultimi 30 giorni confrontati con i 30 precedenti, le sessioni recenti con la legenda dei colori delle classi, le tue auto e le piste più guidate |
-| **Sessioni** | Tutte le sessioni con mappa, posizione in classe, tipo e periodo; ordinamento per colonna; divise in pagine grandi quanto la finestra |
-| **Dettaglio sessione** | Puoi dare un **titolo** alla sessione o **nasconderla** (non conta più nei record e nelle statistiche; il file resta nella cartella e si ripristina quando vuoi). Giro migliore e settori, giro ideale, passo, costanza, risultato e mappa; schede **Riepilogo** (condizioni, limiti della pista, grafico a scelta), **Classifica** (tutti i piloti: clic su uno per confrontarti) e **Giri** |
-| **Garage** | Le auto guidate, raggruppate per classe, con numero di gara, sessioni, km, ore e piste. Ogni auto ha la sua pagina con il record su ogni pista e le sessioni recenti |
-| **Piste** | Le piste con la mappa del tracciato e il record, poi tutte le altre piste di LMU con il DLC che le contiene e il lucchetto su quelle dei DLC che non hai (letti dalla configurazione locale di Steam, in sola lettura). Nella pagina di una pista scegli l'auto e trovi il record con i settori, e le schede **Andamento** (giro migliore nel tempo, dove migliorare, passo e costanza), **Le tue sessioni** e **Tra i piloti incontrati** |
-| **Piloti** | I piloti incontrati online, ognuno col suo casco colorato: in quante gare hai chiuso davanti, chi va più forte sul giro, distacco tipico. Nella pagina di un pilota prima **i suoi tempi** della sessione scelta (giro migliore, passo, tabella dei giri), poi il **confronto con te**: testa a testa, tutti i giri (media per settore, grafici, distacco in pista in gara, tabella giro per giro) oppure un giro alla volta, scegliendo i due giri da confrontare settore per settore |
-| **Impostazioni** | Cartella dei risultati, pilota riconosciuto, sessioni nascoste (da ripristinare), file ignorati |
+| **Overview** (Panoramica) | Your latest session with the track map, the last 30 days compared with the 30 before, recent sessions with the class colour legend, your cars and most-driven tracks |
+| **Sessions** (Sessioni) | Every session with its track map, class position, type and date. Sortable, split into pages that fit the window |
+| **Session detail** | Best lap and sectors, ideal lap, pace, consistency, result, track limits, the full classification and every lap. You can give a session a title or hide it. Hiding only removes it from the app's records and statistics; the file is never touched |
+| **Garage** | The cars you have driven, grouped by class, with sessions, distance, hours and tracks. Each car has its own page with its record on every track |
+| **Tracks** (Piste) | The tracks you have driven with their record. Then every other LMU track with the DLC that contains it, and a lock on the DLC you don't own (read from Steam's local configuration, read-only). Each track has its progress over time, where to improve, pace and consistency, your sessions and a ranking among the drivers you've met |
+| **Drivers** (Piloti) | The human drivers you have met online: who finished ahead, who is faster over a lap, typical gaps. Each driver's page shows their times first, then a detailed comparison with you: head to head, lap by lap, sector by sector, or any two laps side by side |
 
-Le mappe dei tracciati vengono da OpenStreetMap (© OpenStreetMap contributors) e sono incluse nell'app: le varianti di alcune piste sono indicative.
+Search everything with **Ctrl+K**. A filter bar (class → car → track) narrows every page at once and is remembered between launches.
 
-### Colori dei tempi
+### Lap time colours
 
-- **Viola**: record personale di sempre per quella pista con quell'auto
-- **Verde**: migliore della sessione
-- **Giallo**: più lento del giro precedente
-- **Grigio**: giro non pulito (giro 1, box, oltre il 107%, senza tempo)
+- **Purple**: all-time personal best for that track and car
+- **Green**: best of the session
+- **Yellow**: slower than the previous lap
+- **Grey**: not a clean lap (lap 1, in or out of the pits, over 107%, or no time)
 
-## Sviluppo
+## Privacy
 
-Requisiti: Node.js 20.19+ (testato con Node 24) e npm.
+- The results files and the settings stay on your computer. Settings and logs are in `%APPDATA%\LMU Stintbook\`.
+- Owned DLC is read only as a list of app IDs from Steam's local configuration. No other Steam data is read.
+- The only network traffic is the update check against this repository's GitHub releases. It can be switched off.
+
+## Development
+
+Requirements: Node.js 20.19 or later (tested with Node 24) and npm. Everything is installed locally in the project.
 
 ```bash
-npm install            # dipendenze (tutte locali al progetto)
-npm run dev            # app in modalità sviluppo con ricarica automatica
-npm run check-parser   # verifica del parser su tutti i file reali
-npm run typecheck      # controllo dei tipi TypeScript
-npm run release        # typecheck + build + eseguibile + collegamento sul Desktop
+npm install                 # dependencies
+npm run dev                 # development mode with hot reload
+npm run typecheck           # TypeScript checks
+npm run check-parser [dir]  # run the parser and statistics on a folder of real results files
+npm run dist                # build + unpacked app in release/win-unpacked/
+npm run dist:installer      # NSIS installer in release/installer/ (does not publish)
+npm run icons               # regenerate the icons from build/logo.png
+npm run tracks              # re-download track outlines from OpenStreetMap (development only)
 ```
 
-Dopo una modifica al codice basta `npm run release`: ricompila `release/win-unpacked/LMU Stintbook.exe` e aggiorna il collegamento sul Desktop.
+If `node_modules/electron/dist` is missing after `npm install`, run `node node_modules/electron/install.js`.
 
-## Installer e aggiornamenti
+### Releasing
 
-`npm run dist:installer` crea in `release/installer/` l'installer `LMU-Stintbook-Setup.exe` (si installa per l'utente, senza permessi di amministratore) con `latest.yml` e `.blockmap`.
-L'app installata si aggiorna da sola dalle release di GitHub: controlla all'avvio e ogni 6 ore, scarica in background e installa alla chiusura. Si spegne in Impostazioni → Aggiornamenti. È l'unica funzione che va in rete e contatta solo GitHub.
+Bump `version` in `package.json`, then create and push a tag such as `v1.1.0`. The `release.yml` GitHub Action builds the installer on Windows and uploads it as a **draft** release. Users receive the update once the draft is published on GitHub.
 
-Per pubblicare una versione: alza `version` in `package.json`, crea il tag (`git tag v1.1.0`) e fai push del tag. La GitHub Action `release.yml` compila e carica una release in bozza; quando la pubblichi dalla pagina Releases, gli utenti ricevono l'aggiornamento. Il repository è indicato in `publish` in `electron-builder.yml`.
+### Stack
 
-Altri comandi: `npm run build` (solo build in `out/`), `npm run tracks` (riscarica le mappe da OpenStreetMap: unico comando che va in rete), `npm run dist` (build + eseguibile), `npm run shortcut` (solo collegamento), `npm run icons` (rigenera `build/icon.png` e `build/icon.ico` da `build/logo.png`).
+Electron with electron-vite, React 19 and TypeScript, Tailwind CSS 4, Recharts, motion, lucide-react, react-router, zustand, electron-builder and electron-updater. Inter and Saira fonts are bundled through @fontsource.
 
-Impostazioni e log dell'app: `%APPDATA%\LMU Stintbook\` (`settings.json`, `logs\main.log`).
+The renderer runs with `contextIsolation`, `sandbox` and no Node integration. It talks to the main process only through a small preload API (`window.lmu`), and XML parsing happens in the renderer with `DOMParser`.
 
-## Stack
+## License
 
-Electron + electron-vite, React 19 + TypeScript, Tailwind CSS 4, Recharts, motion, lucide-react, react-router (HashRouter), zustand, electron-builder. Font Inter e Saira inclusi nel progetto (@fontsource).
+Code released under the [MIT License](LICENSE). Track outlines © OpenStreetMap contributors, available under the ODbL.
 
-I dettagli tecnici (architettura, API del preload, definizioni dei calcoli) sono in [CLAUDE.md](CLAUDE.md).
-
-## Licenza
-
-Codice con licenza [MIT](LICENSE). Contorni delle piste © OpenStreetMap contributors, con licenza ODbL.
-
-Progetto indipendente: non è affiliato a Motorsport Games, Studio 397 o all'ACO. Le Mans Ultimate è un marchio dei rispettivi proprietari.
+This is an independent project, not affiliated with or endorsed by Motorsport Games, Studio 397 or the ACO. Le Mans Ultimate is a trademark of its respective owners.
