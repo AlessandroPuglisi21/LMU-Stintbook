@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, Menu, dialog, ipcMain, screen, shell } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { IPC, type AppSettings, type LogLevel, type UpdateStatus } from '@shared/api'
@@ -27,10 +27,20 @@ function iconPath(): string | undefined {
   return candidates.find((p) => existsSync(p))
 }
 
+/**
+ * Dimensione iniziale: alta l'88% dello spazio utile dello schermo, larga in proporzione (al massimo 1,6 volte
+ * l'altezza, così sugli schermi ultrawide non diventa una striscia), mai sotto 1400×900 se ci sta.
+ */
+function initialSize(): { width: number; height: number } {
+  const { width: sw, height: sh } = screen.getPrimaryDisplay().workAreaSize
+  const height = Math.min(sh, Math.max(900, Math.round(sh * 0.88)))
+  const width = Math.min(sw, Math.max(1400, Math.round(Math.min(sw * 0.88, height * 1.6))))
+  return { width, height }
+}
+
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    ...initialSize(),
     minWidth: 1100,
     minHeight: 700,
     title: 'LMU Stintbook',
