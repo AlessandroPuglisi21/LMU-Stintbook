@@ -1,6 +1,7 @@
-import { app, BrowserWindow, Menu, dialog, ipcMain, screen, shell } from 'electron'
+import { app, BrowserWindow, ClipboardItem, Menu, clipboard, dialog, ipcMain, screen, shell } from 'electron'
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, isAbsolute } from 'node:path'
+import { writeFile } from 'node:fs/promises'
 import { IPC, type AppSettings, type LogLevel, type UpdateStatus } from '@shared/api'
 import { getSettings, setSettings } from './settings'
 import { listResultFiles, readResultFile } from './results'
@@ -36,6 +37,15 @@ function initialSize(): { width: number; height: number } {
   const height = Math.min(sh, Math.max(900, Math.round(sh * 0.88)))
   const width = Math.min(sw, Math.max(1400, Math.round(Math.min(sw * 0.88, height * 1.6))))
   return { width, height }
+}
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+
+/** Solo PNG veri e di dimensioni ragionevoli arrivano negli appunti o su disco. */
+function checkPng(png: unknown): Buffer {
+  if (!(png instanceof Uint8Array) || png.length < 8 || png.length > 40 * 1024 * 1024) throw new Error('Immagine non valida')
+  if (!PNG_SIGNATURE.every((b, i) => png[i] === b)) throw new Error('Immagine non valida')
+  return Buffer.from(png)
 }
 
 function createWindow(): void {
@@ -105,6 +115,32 @@ function registerIpc(): void {
     if (next.resultsFolder !== before.resultsFolder) await watcher.start(next.resultsFolder)
     if (next.autoUpdate !== before.autoUpdate) configureUpdates(next.autoUpdate, sendUpdateStatus)
     return next
+  })
+
+  ipcMain.handle(IPC.copyImage, async (_e, png: unknown) => {
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([new Uint8Array(checkPng(png))], { type: 'image/png' }) })])
+    log('info', 'Immagine copiata negli appunti')
+  })
+
+  ipcMain.handle(IPC.saveImage, async (_e, png: unknown, suggestedName: unknown) => {
+    const data = checkPng(png)
+    const base = (typeof suggestedName === 'string' ? suggestedName : '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'Classifica'
+    const opts: Electron.SaveDialogOptions = {
+      title: "Salva l'immagine",
+      defaultPath: join(app.getPath('pictures'), `${base.replace(/\.png$/i, '')}.png`),
+      filters: [{ name: 'Immagine PNG', extensions: ['png'] }]
+    }
+    const res = mainWindow ? await dialog.showSaveDialog(mainWindow, opts) : await dialog.showSaveDialog(opts)
+    if (res.canceled || !res.filePath) return null
+    // Mai scrivere nella cartella dei risultati.
+    const { resultsFolder } = await getSettings()
+    if (resultsFolder) {
+      const rel = relative(resultsFolder, res.filePath)
+      if (!rel.startsWith('..') && !isAbsolute(rel)) throw new Error('Scegli una cartella diversa da quella dei risultati di LMU')
+    }
+    await writeFile(res.filePath, data)
+    log('info', 'Immagine salvata')
+    return res.filePath
   })
 
   ipcMain.handle(IPC.pickFolder, async () => {

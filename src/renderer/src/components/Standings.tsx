@@ -4,14 +4,19 @@ import { useData } from '../store/data'
 import { fieldClasses, raceGap, sessionField, standings, type FieldEntry, type RaceGap } from '../lib/field'
 import { SECTORS, sessionPaceLabel, sessionTitle, type MySession } from '../lib/stats'
 import { classInfo } from '../lib/classes'
-import { fmtDelta, fmtLap, plural } from '../lib/format'
+import { fmtDelta, fmtLap, plural, SESSION_TYPE_LABEL } from '../lib/format'
 import { driverPath, fromHere } from '../lib/routes'
 import { Section } from './Section'
 import { Segmented } from './Segmented'
 import { ClassBadge } from './Badges'
 import { LapTime } from './Time'
 import { Helmet } from './Helmet'
-import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
+import { ArrowDown, ArrowUp, ImageDown, Minus } from 'lucide-react'
+import { Button } from './Button'
+import { ShareImageDialog } from './ShareImageDialog'
+import { renderStandingsImage, type ShareRow, type ShareStandings } from './standingsImage'
+import { trackMap } from '../lib/trackmaps'
+import { mapOf } from '../lib/catalog'
 
 function GapCell({ gap }: { gap: RaceGap }) {
   switch (gap.kind) {
@@ -54,6 +59,7 @@ export function Standings({ ms }: { ms: MySession }) {
   const field = useMemo(() => sessionField(ms.session, playerName), [ms, playerName])
   const multiClass = fieldClasses(field).length > 1
   const [scope, setScope] = useState<'class' | 'all'>('class')
+  const [sharing, setSharing] = useState(false)
   const cls = multiClass && scope === 'all' ? null : ms.carClass
   const list = useMemo(() => standings(field, ms.type, cls), [field, ms.type, cls])
 
@@ -101,22 +107,70 @@ export function Standings({ ms }: { ms: MySession }) {
 
   const showClass = multiClass && cls === null
 
+  const shareData = (): ShareStandings => {
+    const rows: ShareRow[] = list.map((e, idx) => {
+      const pos = idx + 1
+      const grid = cls ? e.driver.classGridPos : e.driver.gridPos
+      const status = e.driver.finishStatus
+      let gap = ''
+      if (isRace) {
+        const g = raceGap(e, leader)
+        gap = g.kind === 'time' ? fmtDelta(g.seconds) : g.kind === 'laps' ? `+${plural(g.laps, 'giro', 'giri')}` : ''
+      } else if (idx > 0 && e.stats.bestTime !== null && leader.stats.bestTime !== null) {
+        gap = fmtDelta(e.stats.bestTime - leader.stats.bestTime)
+      }
+      return {
+        pos,
+        name: e.name,
+        car: e.driver.carType,
+        isMe: e.isMe,
+        isAi: !e.isHuman,
+        laps: isRace ? e.driver.lapsCompleted : e.stats.laps.length,
+        gap,
+        best: fmtLap(e.stats.bestTime),
+        bestIsFastest: fastest === e,
+        moved: !isRace ? null : status === 'DNF' ? 'RIT' : status === 'DQ' ? 'SQ' : grid !== null ? grid - pos : null
+      }
+    })
+    const online = ms.session.setting === 'Multiplayer'
+    const m = mapOf(ms)
+    const map = trackMap(m.venue, m.course, m.length)
+    return {
+      typeLabel: SESSION_TYPE_LABEL[ms.type],
+      title: ms.title ?? ms.track,
+      date: new Date(ms.date).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }),
+      subtitle: `${cls ? classInfo(cls).label : 'Tutte le classi'}, ${list.length} piloti, ${online ? 'online' : "contro l'IA"}${ms.title ? `. ${ms.track}` : ''}`,
+      classColor: classInfo(cls ?? ms.carClass).color,
+      isRace,
+      rows,
+      map: map ? { d: map.d, viewBox: map.viewBox } : null,
+      fastest: fastest ? `${fastest.name}, ${fmtLap(fastest.stats.bestTime)}` : null
+    }
+  }
+  const shareName = `Classifica ${SESSION_TYPE_LABEL[ms.type]} ${ms.track} ${new Date(ms.date).toISOString().slice(0, 10)}`
+
   return (
     <Section
       aside={
-        multiClass ? (
-          <Segmented
-            label="Classifica"
-            value={scope}
-            options={[
-              { value: 'class', label: `Solo ${classInfo(ms.carClass).label}` },
-              { value: 'all', label: 'Tutte le classi' }
-            ]}
-            onChange={setScope}
-          />
-        ) : undefined
+        <div className="flex items-center gap-3">
+          {multiClass && (
+            <Segmented
+              label="Classifica"
+              value={scope}
+              options={[
+                { value: 'class', label: `Solo ${classInfo(ms.carClass).label}` },
+                { value: 'all', label: 'Tutte le classi' }
+              ]}
+              onChange={setScope}
+            />
+          )}
+          <Button icon={ImageDown} onClick={() => setSharing(true)} title="Crea un'immagine della classifica da condividere">
+            Immagine
+          </Button>
+        </div>
       }
     >
+      <ShareImageDialog open={sharing} onClose={() => setSharing(false)} render={() => renderStandingsImage(shareData())} fileName={shareName} />
       {sentences.length > 0 && <p className="mb-4 max-w-[760px] text-[15px] leading-relaxed">{sentences.join(' ')}</p>}
       <div className="-mx-3">
         <table className="sheet">

@@ -68,6 +68,10 @@ export interface LmuApi {
   /** Chiude l'app e installa l'aggiornamento scaricato. */
   installUpdate(): void
   onUpdateStatus(cb: (s: UpdateStatus) => void): () => void
+  /** Copia negli appunti un'immagine PNG (es. la classifica da condividere). */
+  copyImage(png: Uint8Array): Promise<void>
+  /** Salva un'immagine PNG dove sceglie l'utente; ritorna il percorso o null se annullato. */
+  saveImage(png: Uint8Array, suggestedName: string): Promise<string | null>
   /** Scrive una riga nel log del processo main. */
   log(level: LogLevel, message: string): void
 }
@@ -84,6 +88,8 @@ export const IPC = {
   checkForUpdates: 'lmu:check-for-updates',
   installUpdate: 'lmu:install-update',
   updateStatus: 'lmu:update-status',
+  copyImage: 'lmu:copy-image',
+  saveImage: 'lmu:save-image',
   log: 'lmu:log'
 } as const
 

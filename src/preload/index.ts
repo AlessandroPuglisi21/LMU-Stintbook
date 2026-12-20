@@ -7,6 +7,8 @@ const api: LmuApi = {
   getSettings: () => ipcRenderer.invoke(IPC.getSettings),
   setSettings: (patch: Partial<AppSettings>) => ipcRenderer.invoke(IPC.setSettings, patch),
   pickFolder: () => ipcRenderer.invoke(IPC.pickFolder),
+  copyImage: (png) => ipcRenderer.invoke(IPC.copyImage, png),
+  saveImage: (png, suggestedName) => ipcRenderer.invoke(IPC.saveImage, png, suggestedName),
   onFolderChanged: (cb: (event: FolderChangeEvent) => void) => {
     const listener = (_e: IpcRendererEvent, payload: FolderChangeEvent): void => cb(payload)
     ipcRenderer.on(IPC.folderChanged, listener)
