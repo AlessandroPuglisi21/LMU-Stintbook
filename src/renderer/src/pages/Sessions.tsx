@@ -87,7 +87,7 @@ export default function Sessions() {
   }, [mine, combos, filters, sort, playerName, ctx])
 
   const tableRef = useRef<HTMLDivElement>(null)
-  const pageSize = useRowsPerPage(tableRef, 62)
+  const pageSize = useRowsPerPage(tableRef, 52)
   const [pageParam, setPage] = usePage()
   const { items, page } = slicePage(rows, pageParam, pageSize)
 
@@ -150,7 +150,7 @@ export default function Sessions() {
                 <tr>
                   <SortHeader label="Data" sortKey="date" current={sort} onSort={setSort} />
                   <SortHeader label="Tipo" sortKey="type" current={sort} onSort={setSort} />
-                  <th className="w-16" aria-label="Mappa" />
+                  <th className="w-14" aria-label="Mappa" />
                   <SortHeader label="Pista" sortKey="track" current={sort} onSort={setSort} />
                   <SortHeader label="Auto" sortKey="car" current={sort} onSort={setSort} />
                   <SortHeader label="Classe" sortKey="carClass" current={sort} onSort={setSort} />
@@ -175,9 +175,9 @@ export default function Sessions() {
                     </td>
                     <td><TypeLabel type={ms.type} /></td>
                     <td className="!py-2">
-                      <TrackMap {...mapOf(ms)} size={42} weight={1.6} draw={false} color="var(--color-muted)" />
+                      <TrackMap {...mapOf(ms)} size={36} weight={1.5} draw={false} color="var(--color-muted)" />
                     </td>
-                    <td className="max-w-[290px] truncate">
+                    <td className="max-w-[320px] truncate">
                       {ms.title ? (
                         <>
                           <span className="font-medium text-fg">{ms.title}</span>
@@ -187,7 +187,7 @@ export default function Sessions() {
                         ms.track
                       )}
                     </td>
-                    <td className="max-w-[210px] truncate text-muted" title={ms.car}>{ms.car}</td>
+                    <td className="max-w-[250px] truncate text-muted" title={ms.car}>{ms.car}</td>
                     <td className="text-muted"><ClassBadge carClass={ms.carClass} /></td>
                     <td className="num text-right text-muted">{ms.laps.length}</td>
                     <td className="num text-right" title={placing ? `Posizione nella tua classe su ${placing.of} piloti` : undefined}>
