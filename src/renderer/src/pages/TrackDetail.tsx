@@ -97,7 +97,7 @@ function Progress({ combo }: { combo: ComboRecords }) {
         <div className="grid grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] gap-10">
           <Panel>
             {data.sectors.length >= 2 ? (
-              <SectorDeltaChart rows={data.sectors} refLabel="tuo miglior settore" xFormatter={dateOf(data.withSectors)} height={240} />
+              <SectorDeltaChart rows={data.sectors} refLabel="tuo miglior settore di sempre" xFormatter={dateOf(data.withSectors)} height={100} unit="sessione" />
             ) : (
               <EmptyState title="Servono almeno due sessioni con giri puliti" />
             )}

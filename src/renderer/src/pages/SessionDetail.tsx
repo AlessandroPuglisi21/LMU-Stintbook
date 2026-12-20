@@ -213,11 +213,13 @@ function Charts({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined 
       color: lapTimeColor(lap, idx > 0 ? ms.laps[idx - 1] : null, ms, combo),
       note: lapNote(lap, ms)
     }))
+    const cleanSet = new Set(ms.cleanLaps.map((l) => l.num))
     const sectors: SectorRow[] = ms.validLaps.map((lap) => {
       const t = SECTORS.map((i) => sectorOf(lap, i)) as SectorRow['t']
       return {
         x: lap.num,
         title: `Giro ${lap.num}`,
+        dirty: !cleanSet.has(lap.num),
         t,
         d: SECTORS.map((i) =>
           t[i] !== null && ms.bestSectors[i] !== null ? (t[i] as number) - (ms.bestSectors[i] as number) : null
@@ -252,7 +254,7 @@ function Charts({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined 
 
   const hint: Record<ChartKind, string> = {
     times: 'Tempo di ogni giro. Pallino vuoto: giro non pulito. Triangolo: giro fuori scala.',
-    sectors: 'Quanto ogni settore è più lento del migliore della sessione.',
+    sectors: '',
     tyres: 'Battistrada consumato per ogni gomma, 0% = nuova.',
     fuel: 'Quantità rimasta a fine giro, in % del serbatoio.',
     position: `Posizione a fine giro su ${ms.session.drivers.length} vetture.`
@@ -261,7 +263,7 @@ function Charts({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined 
   return (
     <Section title="Giro per giro" aside={<Segmented label="Grafico" value={kind} options={options} onChange={setKind} />}>
       <Panel>
-        <p className="mb-4 text-[13px] text-muted">{hint[kind]}</p>
+        {hint[kind] && <p className="mb-4 text-[13px] text-muted">{hint[kind]}</p>}
         {kind === 'times' &&
           (data.laps.some((l) => l.time !== null) ? (
             <LapTimesChart laps={data.laps} pb={combo?.bestLap?.time ?? null} sessionBest={ms.bestTime} />
@@ -270,7 +272,7 @@ function Charts({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined 
           ))}
         {kind === 'sectors' &&
           (data.sectors.length > 0 ? (
-            <SectorDeltaChart rows={data.sectors} scaleValues={data.sectorScale} refLabel="miglior settore della sessione" />
+            <SectorDeltaChart rows={data.sectors} scaleValues={data.sectorScale} refLabel="tuo miglior settore della sessione" />
           ) : (
             <EmptyState title="Nessun settore cronometrato" />
           ))}
@@ -451,8 +453,8 @@ export default function SessionDetail() {
   // La scheda sta nell'indirizzo: tornando indietro da un pilota si ritrova la classifica.
   const [params, updateParams] = useReplaceParams()
   const tabParam = params.get('scheda')
-  const tab: SessionTab = tabParam === 'classifica' || tabParam === 'giri' ? tabParam : 'riepilogo'
-  const setTab = (t: SessionTab): void => updateParams((next) => (t === 'riepilogo' ? next.delete('scheda') : next.set('scheda', t)))
+  const tab: SessionTab = tabParam === 'riepilogo' || tabParam === 'giri' ? tabParam : 'classifica'
+  const setTab = (t: SessionTab): void => updateParams((next) => (t === 'classifica' ? next.delete('scheda') : next.set('scheda', t)))
   const [editing, setEditing] = useState(false)
   const isHidden = useData((s) => (ms ? s.settings?.hiddenSessions.includes(ms.id) ?? false : false))
   const setSessionHidden = useData((s) => s.setSessionHidden)
@@ -529,9 +531,9 @@ export default function SessionDetail() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'riepilogo', label: 'Riepilogo' },
             { value: 'classifica', label: 'Classifica', count: s.drivers.filter((d) => d.laps.length > 0).length },
-            { value: 'giri', label: 'Giri', count: ms.laps.length }
+            { value: 'giri', label: 'Giri', count: ms.laps.length },
+            { value: 'riepilogo', label: 'Riepilogo' }
           ]}
         />
         {tab === 'riepilogo' && (

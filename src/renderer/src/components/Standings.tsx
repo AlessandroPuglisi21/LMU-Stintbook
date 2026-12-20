@@ -22,7 +22,8 @@ function GapCell({ gap }: { gap: RaceGap }) {
     case 'laps':
       return <span className="text-muted">+{plural(gap.laps, 'giro', 'giri')}</span>
     case 'status':
-      return <span className="text-faint">{gap.status === 'DQ' ? 'Squalifica' : 'Ritiro'}</span>
+      // Ritiro e squalifica si leggono nella colonna Arrivo.
+      return <span className="text-faint">—</span>
     case 'unknown':
       return <span className="text-faint">—</span>
   }
@@ -132,6 +133,7 @@ export function Standings({ ms }: { ms: MySession }) {
                   <th className="text-right">Passo</th>
                   <th className="text-right">Soste</th>
                   <th className="text-right">Partenza</th>
+                  <th className="text-right">Arrivo</th>
                 </>
               ) : (
                 <>
@@ -184,11 +186,9 @@ export function Standings({ ms }: { ms: MySession }) {
                         <LapTime value={e.stats.paceMean} className="text-muted" />
                       </td>
                       <td className="num text-right text-muted">{e.driver.pitstops}</td>
-                      <td className="num text-right text-muted">
-                        <span className="inline-flex items-center justify-end">
-                          {grid ? `P${grid}` : '—'}
-                          {moved !== null && <PositionsMoved moved={moved} />}
-                        </span>
+                      <td className="num text-right text-muted">{grid ? `P${grid}` : '—'}</td>
+                      <td className="num text-right">
+                        <FinishCell pos={pos} status={e.driver.finishStatus} moved={moved} />
                       </td>
                     </>
                   ) : (
@@ -221,9 +221,21 @@ export function Standings({ ms }: { ms: MySession }) {
         </table>
       </div>
       <p className="mt-3 text-[12px] text-faint">
-        Clic su un pilota per confrontare i giri e i settori con i tuoi. In verde il giro e i settori più veloci della classifica. Settori: il migliore di ogni pilota, anche da giri diversi. Passo: media dei giri puliti, almeno 3.{isRace && ' Accanto alla partenza: posizioni guadagnate (freccia verde), perse (freccia rossa) o uguali (lineetta grigia).'}
+        Clic su un pilota per confrontare i giri e i settori con i tuoi. In verde il giro e i settori più veloci della classifica. Settori: il migliore di ogni pilota, anche da giri diversi. Passo: media dei giri puliti, almeno 3.{isRace && ' Arrivo: posizioni guadagnate dalla partenza (freccia verde), perse (freccia rossa) o uguali (lineetta grigia); RIT = ritiro, SQ = squalifica.'}
       </p>
     </Section>
+  )
+}
+
+/** Arrivo in gara: posizione con le posizioni guadagnate o perse, oppure RIT (giallo) o SQ (rosso). */
+function FinishCell({ pos, status, moved }: { pos: number; status: string; moved: number | null }) {
+  if (status === 'DNF') return <span className="font-semibold tracking-wide t-slower" title="Ritiro">RIT</span>
+  if (status === 'DQ') return <span className="font-semibold tracking-wide" style={{ color: 'var(--color-danger)' }} title="Squalifica">SQ</span>
+  return (
+    <span className="inline-flex items-center justify-end text-fg">
+      P{pos}
+      {moved !== null && <PositionsMoved moved={moved} />}
+    </span>
   )
 }
 
