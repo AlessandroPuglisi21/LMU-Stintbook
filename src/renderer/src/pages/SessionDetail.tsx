@@ -530,8 +530,11 @@ export default function SessionDetail() {
   // La scheda sta nell'indirizzo: tornando indietro da un pilota si ritrova la classifica.
   const [params, updateParams] = useReplaceParams()
   const tabParam = params.get('scheda')
-  const tab: SessionTab = tabParam === 'riepilogo' || tabParam === 'giri' ? tabParam : 'classifica'
-  const setTab = (t: SessionTab): void => updateParams((next) => (t === 'classifica' ? next.delete('scheda') : next.set('scheda', t)))
+  // In giocatore singolo senza altre vetture in pista la classifica non dice niente: prima i giri.
+  const alone = ms ? ms.session.setting !== 'Multiplayer' && ms.session.drivers.filter((d) => d.laps.length > 0).length <= 1 : false
+  const firstTab: SessionTab = alone ? 'giri' : 'classifica'
+  const tab: SessionTab = tabParam === 'riepilogo' || tabParam === 'giri' || tabParam === 'classifica' ? tabParam : firstTab
+  const setTab = (t: SessionTab): void => updateParams((next) => (t === firstTab ? next.delete('scheda') : next.set('scheda', t)))
   const [editing, setEditing] = useState(false)
   const isHidden = useData((s) => (ms ? s.settings?.hiddenSessions.includes(ms.id) ?? false : false))
   const setSessionHidden = useData((s) => s.setSessionHidden)
@@ -608,8 +611,15 @@ export default function SessionDetail() {
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'classifica', label: 'Classifica', count: s.drivers.filter((d) => d.laps.length > 0).length },
-            { value: 'giri', label: 'Giri', count: ms.laps.length },
+            ...(alone
+              ? [
+                  { value: 'giri' as const, label: 'Giri', count: ms.laps.length },
+                  { value: 'classifica' as const, label: 'Classifica', count: s.drivers.filter((d) => d.laps.length > 0).length }
+                ]
+              : [
+                  { value: 'classifica' as const, label: 'Classifica', count: s.drivers.filter((d) => d.laps.length > 0).length },
+                  { value: 'giri' as const, label: 'Giri', count: ms.laps.length }
+                ]),
             { value: 'riepilogo', label: 'Riepilogo' }
           ]}
         />

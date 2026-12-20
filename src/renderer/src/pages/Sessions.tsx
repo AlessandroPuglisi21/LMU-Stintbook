@@ -15,7 +15,7 @@ import { Page } from '../components/Page'
 import { Select } from '../components/Select'
 import { Segmented } from '../components/Segmented'
 import { SortHeader } from '../components/SortHeader'
-import { ClassBadge, TypeLabel } from '../components/Badges'
+import { ClassBadge, ModeIcon, TypeLabel } from '../components/Badges'
 import { Delta, LapTime } from '../components/Time'
 import { EmptyState } from '../components/EmptyState'
 import { Button } from '../components/Button'
@@ -148,6 +148,7 @@ export default function Sessions() {
             <table className="sheet sheet-lg">
               <thead>
                 <tr>
+                  <th className="w-8" aria-label="Online o giocatore singolo" />
                   <SortHeader label="Data" sortKey="date" current={sort} onSort={setSort} />
                   <SortHeader label="Tipo" sortKey="type" current={sort} onSort={setSort} />
                   <th className="w-14" aria-label="Mappa" />
@@ -169,6 +170,9 @@ export default function Sessions() {
                     onKeyDown={(e) => e.key === 'Enter' && navigate(sessionPath(ms.id), fromHere('Sessioni'))}
                     className="row-link"
                   >
+                    <td className="!pr-0">
+                      <ModeIcon online={ms.session.setting === 'Multiplayer'} />
+                    </td>
                     <td>
                       {fmtDate(ms.date)}
                       <span className="num ml-2 text-faint">{fmtTime(ms.date)}</span>

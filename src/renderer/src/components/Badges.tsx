@@ -1,3 +1,4 @@
+import { User, Users } from 'lucide-react'
 import type { SessionType } from '../lib/types'
 import { ALL_CLASSES, classInfo } from '../lib/classes'
 import { SESSION_TYPE_LABEL } from '../lib/format'
@@ -29,5 +30,16 @@ export function ClassLegend({ className = '' }: { className?: string }) {
         </span>
       ))}
     </div>
+  )
+}
+
+/** Online o giocatore singolo: due omini o uno, dal campo Setting del file ("Multiplayer" o "Race Weekend"). */
+export function ModeIcon({ online, size = 17 }: { online: boolean; size?: number }) {
+  const label = online ? 'Online' : 'Giocatore singolo'
+  const Icon = online ? Users : User
+  return (
+    <span className={`inline-flex ${online ? 'text-muted' : 'text-faint'}`} title={label}>
+      <Icon size={size} strokeWidth={1.9} aria-label={label} />
+    </span>
   )
 }
