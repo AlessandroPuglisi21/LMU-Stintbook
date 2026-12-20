@@ -74,3 +74,9 @@ Impostazioni e log dell'app: `%APPDATA%\LMU Stintbook\` (`settings.json`, `logs\
 Electron + electron-vite, React 19 + TypeScript, Tailwind CSS 4, Recharts, motion, lucide-react, react-router (HashRouter), zustand, electron-builder. Font Inter e Saira inclusi nel progetto (@fontsource).
 
 I dettagli tecnici (architettura, API del preload, definizioni dei calcoli) sono in [CLAUDE.md](CLAUDE.md).
+
+## Licenza
+
+Codice con licenza [MIT](LICENSE). Contorni delle piste © OpenStreetMap contributors, con licenza ODbL.
+
+Progetto indipendente: non è affiliato a Motorsport Games, Studio 397 o all'ACO. Le Mans Ultimate è un marchio dei rispettivi proprietari.
