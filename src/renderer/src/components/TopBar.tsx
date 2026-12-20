@@ -26,7 +26,7 @@ export function TopBar() {
     <header className="flex h-14 shrink-0 items-center gap-6 px-6">
       <div className="flex items-center gap-2.5 pr-2">
         <img src={logoUrl} alt="" className="h-7 w-7" />
-        <span className="display text-[17px] font-bold tracking-[0.01em]">LMU Lap Tracker</span>
+        <span className="display text-[17px] font-bold tracking-[0.01em]">LMU Stintbook</span>
       </div>
       <nav className="flex items-center gap-1">
         {NAV.map((n) => {

@@ -13,7 +13,7 @@ export function LoadingScreen() {
     <div className="grid h-full place-items-center">
       <motion.div className="w-[300px] text-center" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }}>
         <img src={logoUrl} alt="" className="mx-auto h-14 w-14" />
-        <div className="display mt-4 text-[22px] font-bold">LMU Lap Tracker</div>
+        <div className="display mt-4 text-[22px] font-bold">LMU Stintbook</div>
         <div className="mb-5 mt-1 text-[13px] text-muted">Lettura dei risultati{total ? `: ${done} di ${total}` : '…'}</div>
         <div className="flex h-1.5 gap-[3px]">
           {[0, 1, 2].map((i) => (

@@ -1,4 +1,4 @@
-# LMU Lap Tracker
+# LMU Stintbook
 
 App desktop per Windows che legge i file dei risultati di **Le Mans Ultimate** e mostra i tuoi tempi, i record personali, i settori, il passo gara e i progressi nel tempo.
 
@@ -6,7 +6,7 @@ Funziona completamente offline: nessun server, nessuna porta aperta. Legge la ca
 
 ## Come si usa
 
-Doppio clic sul collegamento **LMU Lap Tracker** sul Desktop.
+Doppio clic sul collegamento **LMU Stintbook** sul Desktop.
 
 Al primo avvio l'app trova da sola la cartella dei risultati di LMU tramite Steam (registro di Windows e librerie di Steam), per esempio:
 
@@ -56,18 +56,18 @@ npm run typecheck      # controllo dei tipi TypeScript
 npm run release        # typecheck + build + eseguibile + collegamento sul Desktop
 ```
 
-Dopo una modifica al codice basta `npm run release`: ricompila `release/win-unpacked/LMU Lap Tracker.exe` e aggiorna il collegamento sul Desktop.
+Dopo una modifica al codice basta `npm run release`: ricompila `release/win-unpacked/LMU Stintbook.exe` e aggiorna il collegamento sul Desktop.
 
 ## Installer e aggiornamenti
 
-`npm run dist:installer` crea in `release/installer/` l'installer `LMU-Lap-Tracker-Setup.exe` (si installa per l'utente, senza permessi di amministratore) con `latest.yml` e `.blockmap`.
+`npm run dist:installer` crea in `release/installer/` l'installer `LMU-Stintbook-Setup.exe` (si installa per l'utente, senza permessi di amministratore) con `latest.yml` e `.blockmap`.
 L'app installata si aggiorna da sola dalle release di GitHub: controlla all'avvio e ogni 6 ore, scarica in background e installa alla chiusura. Si spegne in Impostazioni → Aggiornamenti. È l'unica funzione che va in rete e contatta solo GitHub.
 
-Per pubblicare una versione: alza `version` in `package.json`, crea il tag (`git tag v1.1.0`) e fai push del tag. La GitHub Action `release.yml` compila e carica una release in bozza; quando la pubblichi dalla pagina Releases, gli utenti ricevono l'aggiornamento. Prima della prima pubblicazione va impostato `owner` in `electron-builder.yml`.
+Per pubblicare una versione: alza `version` in `package.json`, crea il tag (`git tag v1.1.0`) e fai push del tag. La GitHub Action `release.yml` compila e carica una release in bozza; quando la pubblichi dalla pagina Releases, gli utenti ricevono l'aggiornamento. Il repository è indicato in `publish` in `electron-builder.yml`.
 
-Altri comandi: `npm run build` (solo build in `out/`), `npm run tracks` (riscarica le mappe da OpenStreetMap: unico comando che va in rete), `npm run dist` (build + eseguibile), `npm run shortcut` (solo collegamento), `npm run icons` (rigenera `build/icon.png` e `build/icon.ico` da `build/icon.svg`).
+Altri comandi: `npm run build` (solo build in `out/`), `npm run tracks` (riscarica le mappe da OpenStreetMap: unico comando che va in rete), `npm run dist` (build + eseguibile), `npm run shortcut` (solo collegamento), `npm run icons` (rigenera `build/icon.png` e `build/icon.ico` da `build/logo.png`).
 
-Impostazioni e log dell'app: `%APPDATA%\LMU Lap Tracker\` (`settings.json`, `logs\main.log`).
+Impostazioni e log dell'app: `%APPDATA%\LMU Stintbook\` (`settings.json`, `logs\main.log`).
 
 ## Stack
 

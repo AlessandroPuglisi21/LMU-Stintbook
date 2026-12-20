@@ -61,7 +61,7 @@ async function overpass(query) {
     try {
       res = await fetch(ENDPOINTS[attempt % ENDPOINTS.length], {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'lmu-lap-tracker-dev/1.0' },
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'lmu-stintbook-dev/1.0' },
         body: 'data=' + encodeURIComponent(query),
         signal: AbortSignal.timeout(150_000)
       })
@@ -113,7 +113,7 @@ async function areaFromOsmApi([s, w, n, e], area = emptyArea(), depth = 0) {
   let res
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      res = await fetch(url, { headers: { 'User-Agent': 'lmu-lap-tracker-dev/1.0' }, signal: AbortSignal.timeout(180_000) })
+      res = await fetch(url, { headers: { 'User-Agent': 'lmu-stintbook-dev/1.0' }, signal: AbortSignal.timeout(180_000) })
       break
     } catch (err) {
       console.warn(`  API OSM: ${err.message}, nuovo tentativo...`)

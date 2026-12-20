@@ -23,6 +23,11 @@ function settingsPath(): string {
   return join(app.getPath('userData'), 'settings.json')
 }
 
+/** Impostazioni di quando l'app si chiamava "LMU Lap Tracker" (altra cartella dei dati). */
+function legacySettingsPath(): string {
+  return join(app.getPath('appData'), 'LMU Lap Tracker', 'settings.json')
+}
+
 function sanitize(input: unknown): AppSettings {
   const out: AppSettings = { ...DEFAULTS, hiddenSessions: [], sessionTitles: {} }
   if (input && typeof input === 'object') {
@@ -62,6 +67,17 @@ async function loadSettings(): Promise<AppSettings> {
     settings = sanitize(JSON.parse(await readFile(settingsPath(), 'utf8')))
   } catch {
     settings = { ...DEFAULTS }
+    // Prima volta col nuovo nome: si riprendono titoli, sessioni nascoste e cartella dalla versione precedente.
+    if (!existsSync(settingsPath()) && existsSync(legacySettingsPath())) {
+      try {
+        const legacy = sanitize(JSON.parse(await readFile(legacySettingsPath(), 'utf8')))
+        cache = legacy
+        log('info', 'Impostazioni riprese da "LMU Lap Tracker"')
+        return setSettings(legacy).then(() => loadSettings())
+      } catch {
+        // file vecchio illeggibile: si parte dai valori predefiniti
+      }
+    }
   }
   // Primo avvio, o cartella salvata che non esiste più: la si cerca da sola tramite Steam.
   if (!settings.resultsFolder || !existsSync(settings.resultsFolder)) {

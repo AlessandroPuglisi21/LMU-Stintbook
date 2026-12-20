@@ -1,10 +1,10 @@
-// Converte build/icon.svg in build/icon.png (512 px) e build/icon.ico (multi-risoluzione).
+// Converte build/logo.png (il logo ritagliato, sfondo trasparente) in build/icon.png (512 px),
+// build/icon.ico (multi-risoluzione) e nel logo dell'interfaccia.
 import sharp from 'sharp'
 import pngToIco from 'png-to-ico'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 
-const svg = readFileSync('build/icon.svg')
-const render = (size) => sharp(svg, { density: 384 }).resize(size, size).png().toBuffer()
+const render = (size) => sharp('build/logo.png').resize(size, size, { kernel: 'lanczos3' }).png().toBuffer()
 
 writeFileSync('build/icon.png', await render(512))
 writeFileSync('src/renderer/src/assets/logo.png', await render(128))

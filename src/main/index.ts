@@ -33,7 +33,7 @@ function createWindow(): void {
     height: 900,
     minWidth: 1100,
     minHeight: 700,
-    title: 'LMU Lap Tracker',
+    title: 'LMU Stintbook',
     backgroundColor: BACKGROUND,
     show: false,
     autoHideMenuBar: true,
@@ -136,9 +136,9 @@ if (!app.requestSingleInstanceLock()) {
   })
 
   app.whenReady().then(async () => {
-    app.setAppUserModelId('com.lmulaptracker.app')
+    app.setAppUserModelId('com.lmustintbook.app')
     Menu.setApplicationMenu(null)
-    log('info', `Avvio LMU Lap Tracker ${app.getVersion()} (Electron ${process.versions.electron}), log: ${logPath()}`)
+    log('info', `Avvio LMU Stintbook ${app.getVersion()} (Electron ${process.versions.electron}), log: ${logPath()}`)
     registerIpc()
     createWindow()
     const { resultsFolder } = await getSettings()

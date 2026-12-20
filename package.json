@@ -1,6 +1,6 @@
 {
-  "name": "lmu-lap-tracker",
-  "productName": "LMU Lap Tracker",
+  "name": "lmu-stintbook",
+  "productName": "LMU Stintbook",
   "version": "1.0.0",
   "description": "Analisi dei tempi personali di Le Mans Ultimate dai file dei risultati",
   "main": "./out/main/index.js",
