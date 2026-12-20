@@ -15,6 +15,7 @@
     "check-parser": "tsx scripts/check-parser.ts",
     "icons": "node scripts/make-icons.mjs",
     "dist": "npm run typecheck && electron-vite build && electron-builder --win dir",
+    "dist:installer": "npm run typecheck && electron-vite build && electron-builder --win nsis --publish never -c.directories.output=release/installer",
     "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1",
     "release": "npm run dist && npm run shortcut",
     "tracks": "node scripts/fetch-tracks.mjs"
@@ -30,6 +31,7 @@
     "@xmldom/xmldom": "^0.9.12",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "electron-vite": "^6.0.0",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",

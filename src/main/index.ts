@@ -1,11 +1,12 @@
 import { app, BrowserWindow, Menu, dialog, ipcMain, shell } from 'electron'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { IPC, type AppSettings, type LogLevel } from '@shared/api'
+import { IPC, type AppSettings, type LogLevel, type UpdateStatus } from '@shared/api'
 import { getSettings, setSettings } from './settings'
 import { listResultFiles, readResultFile } from './results'
 import { FolderWatcher } from './watcher'
 import { readOwnedDlc } from './steam'
+import { checkForUpdates, configureUpdates, getUpdateStatus, installUpdate } from './updater'
 import { log, logPath } from './logger'
 
 const BACKGROUND = '#0F131A'
@@ -14,6 +15,10 @@ let mainWindow: BrowserWindow | null = null
 const watcher = new FolderWatcher((event) => {
   mainWindow?.webContents.send(IPC.folderChanged, event)
 })
+
+function sendUpdateStatus(status: UpdateStatus): void {
+  mainWindow?.webContents.send(IPC.updateStatus, status)
+}
 
 function iconPath(): string | undefined {
   const candidates = app.isPackaged
@@ -88,6 +93,7 @@ function registerIpc(): void {
     const before = await getSettings()
     const next = await setSettings(patch)
     if (next.resultsFolder !== before.resultsFolder) await watcher.start(next.resultsFolder)
+    if (next.autoUpdate !== before.autoUpdate) configureUpdates(next.autoUpdate, sendUpdateStatus)
     return next
   })
 
@@ -108,6 +114,10 @@ function registerIpc(): void {
     const { resultsFolder } = await getSettings()
     return readOwnedDlc(resultsFolder)
   })
+
+  ipcMain.handle(IPC.getUpdateStatus, () => getUpdateStatus())
+  ipcMain.handle(IPC.checkForUpdates, () => checkForUpdates())
+  ipcMain.on(IPC.installUpdate, () => installUpdate())
 
   ipcMain.on(IPC.log, (_e, level: LogLevel, message: string) => {
     const lvl: LogLevel = level === 'warn' || level === 'error' ? level : 'info'
@@ -134,6 +144,7 @@ if (!app.requestSingleInstanceLock()) {
     const { resultsFolder } = await getSettings()
     log('info', `Cartella risultati: "${resultsFolder}" ${resultsFolder && existsSync(resultsFolder) ? '(trovata)' : '(NON trovata)'}`)
     if (resultsFolder) await watcher.start(resultsFolder)
+    configureUpdates((await getSettings()).autoUpdate, sendUpdateStatus)
   })
 
   app.on('window-all-closed', () => {

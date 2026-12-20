@@ -13,6 +13,19 @@ export interface AppSettings {
   hiddenSessions: string[]
   /** Titoli dati alle sessioni, per nome del file. */
   sessionTitles: Record<string, string>
+  /** Aggiornamenti automatici dalle release di GitHub. */
+  autoUpdate: boolean
+}
+
+/** Stato dell'aggiornamento automatico. */
+export interface UpdateStatus {
+  /** unsupported = non è l'app installata (sviluppo o cartella); off = spento nelle impostazioni. */
+  state: 'unsupported' | 'off' | 'idle' | 'checking' | 'none' | 'downloading' | 'ready' | 'error'
+  current: string
+  version?: string
+  percent?: number
+  error?: string
+  checkedAt?: number
 }
 
 /** Lunghezza massima del titolo di una sessione. */
@@ -50,6 +63,11 @@ export interface LmuApi {
   onFolderChanged(cb: (event: FolderChangeEvent) => void): () => void
   /** DLC di LMU posseduti, letti in sola lettura dalla configurazione locale di Steam. */
   getOwnedDlc(): Promise<OwnedDlc>
+  getUpdateStatus(): Promise<UpdateStatus>
+  checkForUpdates(): Promise<UpdateStatus>
+  /** Chiude l'app e installa l'aggiornamento scaricato. */
+  installUpdate(): void
+  onUpdateStatus(cb: (s: UpdateStatus) => void): () => void
   /** Scrive una riga nel log del processo main. */
   log(level: LogLevel, message: string): void
 }
@@ -62,6 +80,10 @@ export const IPC = {
   pickFolder: 'lmu:pick-folder',
   folderChanged: 'lmu:folder-changed',
   getOwnedDlc: 'lmu:get-owned-dlc',
+  getUpdateStatus: 'lmu:get-update-status',
+  checkForUpdates: 'lmu:check-for-updates',
+  installUpdate: 'lmu:install-update',
+  updateStatus: 'lmu:update-status',
   log: 'lmu:log'
 } as const
 

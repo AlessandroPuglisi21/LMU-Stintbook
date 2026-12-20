@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import { IPC, type AppSettings, type FolderChangeEvent, type LmuApi, type LogLevel } from '@shared/api'
+import { IPC, type AppSettings, type FolderChangeEvent, type LmuApi, type LogLevel, type UpdateStatus } from '@shared/api'
 
 const api: LmuApi = {
   listResultFiles: () => ipcRenderer.invoke(IPC.listResultFiles),
@@ -15,6 +15,16 @@ const api: LmuApi = {
     }
   },
   getOwnedDlc: () => ipcRenderer.invoke(IPC.getOwnedDlc),
+  getUpdateStatus: () => ipcRenderer.invoke(IPC.getUpdateStatus),
+  checkForUpdates: () => ipcRenderer.invoke(IPC.checkForUpdates),
+  installUpdate: () => ipcRenderer.send(IPC.installUpdate),
+  onUpdateStatus: (cb: (s: UpdateStatus) => void) => {
+    const listener = (_e: IpcRendererEvent, payload: UpdateStatus): void => cb(payload)
+    ipcRenderer.on(IPC.updateStatus, listener)
+    return () => {
+      ipcRenderer.removeListener(IPC.updateStatus, listener)
+    }
+  },
   log: (level: LogLevel, message: string) => ipcRenderer.send(IPC.log, level, message)
 }
 

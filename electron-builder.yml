@@ -18,3 +18,20 @@ win:
       arch: [x64]
   icon: build/icon.ico
   executableName: LMU Lap Tracker
+# Installer per la distribuzione (npm run dist:installer): si installa per l'utente, senza permessi di amministratore,
+# ed è l'unica forma che si aggiorna da sola (electron-updater legge resources/app-update.yml).
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: LMU Lap Tracker
+  artifactName: LMU-Lap-Tracker-Setup.${ext}
+  deleteAppDataOnUninstall: false
+# Release di GitHub: l'installer e latest.yml vanno lì; l'app installata controlla da lì le versioni nuove.
+# Le release nascono come bozza: diventano visibili (e arrivano agli utenti) quando le pubblichi su GitHub.
+publish:
+  provider: github
+  owner: TUO-UTENTE-GITHUB
+  repo: lmu-lap-tracker
+  releaseType: draft

@@ -6,6 +6,7 @@ import { TopBar } from './components/TopBar'
 import { ContextBar } from './components/ContextBar'
 import { CommandPalette } from './components/CommandPalette'
 import { ToastHost } from './components/Toast'
+import { UpdateBanner } from './components/UpdateBanner'
 import { LoadingScreen } from './components/LoadingScreen'
 import { ErrorScreen } from './components/ErrorScreen'
 import Home from './pages/Home'
@@ -121,6 +122,7 @@ export default function App() {
         </div>
         <CommandPalette />
         <ToastHost />
+        <UpdateBanner />
       </HashRouter>
     </MotionConfig>
   )

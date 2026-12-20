@@ -1,0 +1,27 @@
+# Crea una release su GitHub quando si pubblica un tag di versione (es. v1.1.0).
+# La release nasce come BOZZA con l'installer e latest.yml: gli utenti ricevono l'aggiornamento
+# solo quando la bozza viene pubblicata dalla pagina Releases del repository.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx electron-vite build
+      - run: npx electron-builder --win nsis --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { AppSettings, OwnedDlc } from '@shared/api'
+import type { AppSettings, OwnedDlc, UpdateStatus } from '@shared/api'
 import { clearCache, loadAllSessions } from '../lib/loader'
 import { buildCombos, buildMySessions, identifyPlayer, type ComboRecords, type MySession } from '../lib/stats'
 import type { IgnoredFile, Session } from '../lib/types'
@@ -37,6 +37,8 @@ interface DataState {
   toast: Toast | null
   /** DLC di LMU posseduti secondo Steam; null finché non è stato letto. */
   dlc: OwnedDlc | null
+  /** Stato dell'aggiornamento automatico. */
+  update: UpdateStatus | null
 
   init(): Promise<void>
   load(opts?: { silent?: boolean; announceNew?: boolean; fresh?: boolean }): Promise<void>
@@ -87,6 +89,7 @@ export const useData = create<DataState>((set, get) => ({
   loadMs: 0,
   toast: null,
   dlc: null,
+  update: null,
 
   async init() {
     if (initStarted) return
@@ -97,6 +100,8 @@ export const useData = create<DataState>((set, get) => ({
     unsubscribe = window.lmu.onFolderChanged(() => {
       void get().load({ silent: true, announceNew: true })
     })
+    window.lmu.onUpdateStatus((update) => set({ update }))
+    void window.lmu.getUpdateStatus().then((update) => set({ update }))
     // I DLC si leggono una volta sola, senza bloccare il caricamento delle sessioni.
     window.lmu
       .getOwnedDlc()

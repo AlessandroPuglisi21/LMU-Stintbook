@@ -8,6 +8,7 @@ import { findResultsFolder } from './locate'
 
 const DEFAULTS: AppSettings = {
   resultsFolder: '',
+  autoUpdate: true,
   hiddenSessions: [],
   sessionTitles: {}
 }
@@ -29,6 +30,7 @@ function sanitize(input: unknown): AppSettings {
     if (typeof rec.resultsFolder === 'string' && rec.resultsFolder.trim()) {
       out.resultsFolder = rec.resultsFolder.trim()
     }
+    if (typeof rec.autoUpdate === 'boolean') out.autoUpdate = rec.autoUpdate
     if (Array.isArray(rec.hiddenSessions)) {
       out.hiddenSessions = [...new Set(rec.hiddenSessions.filter(isResultName))].slice(0, MAX_ENTRIES)
     }
@@ -82,7 +84,7 @@ export async function setSettings(patch: Partial<AppSettings>): Promise<AppSetti
   cache = next
   log(
     'info',
-    `Impostazioni salvate: cartella="${next.resultsFolder}" nascoste=${next.hiddenSessions.length} titoli=${Object.keys(next.sessionTitles).length}`
+    `Impostazioni salvate: cartella="${next.resultsFolder}" nascoste=${next.hiddenSessions.length} titoli=${Object.keys(next.sessionTitles).length} aggiornamenti=${next.autoUpdate ? 'sì' : 'no'}`
   )
   return next
 }

@@ -8,6 +8,7 @@ import { fmtDate, fmtTime, plural } from '../lib/format'
 import { Page } from '../components/Page'
 import { Section } from '../components/Section'
 import { Button } from '../components/Button'
+import type { UpdateStatus } from '@shared/api'
 
 export default function Settings() {
   const settings = useData((s) => s.settings)
@@ -58,6 +59,8 @@ export default function Settings() {
               : 'Nessun pilota riconosciuto: nella cartella non ci sono ancora sessioni con giri tuoi.'}
           </p>
         </Section>
+        <UpdatesSection />
+
         <Section title="Sessioni nascoste">
           {hidden.length === 0 ? (
             <p className="text-[13px] text-muted">
@@ -131,5 +134,59 @@ export default function Settings() {
         </Section>
       </div>
     </Page>
+  )
+}
+
+function updateText(u: UpdateStatus | null): string {
+  if (!u) return '…'
+  switch (u.state) {
+    case 'unsupported':
+      return "Gli aggiornamenti automatici funzionano nell'app installata con l'installer: questa copia va aggiornata a mano."
+    case 'off':
+      return 'Aggiornamenti automatici spenti.'
+    case 'idle':
+      return 'Il primo controllo parte pochi secondi dopo l\'avvio.'
+    case 'checking':
+      return 'Controllo in corso…'
+    case 'none':
+      return `Hai la versione più recente${u.checkedAt ? ` (controllo alle ${fmtTime(u.checkedAt)})` : ''}.`
+    case 'downloading':
+      return `Scaricamento della versione ${u.version ?? ''}: ${u.percent ?? 0}%.`
+    case 'ready':
+      return `La versione ${u.version ?? ''} è pronta: si installa alla chiusura dell'app.`
+    case 'error':
+      return `Controllo non riuscito${u.error ? `: ${u.error}` : ''}. Si riprova più tardi.`
+  }
+}
+
+function UpdatesSection() {
+  const update = useData((s) => s.update)
+  const settings = useData((s) => s.settings)
+  const updateSettings = useData((s) => s.updateSettings)
+  const enabled = settings?.autoUpdate ?? true
+  const supported = update?.state !== 'unsupported'
+  return (
+    <Section title="Aggiornamenti">
+      <p className="text-[13px] text-muted">
+        Versione {update?.current ?? '…'}. Con gli aggiornamenti automatici l'app chiede a GitHub se c'è una versione nuova, la scarica in background e la
+        installa alla chiusura. Non invia nessun dato.
+      </p>
+      <p className="mt-3 rounded-lg bg-ink-900 px-3 py-2.5 text-[13px]">{updateText(update)}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {supported && (
+          <Button onClick={() => void updateSettings({ autoUpdate: !enabled })}>{enabled ? 'Spegni gli aggiornamenti automatici' : 'Accendi gli aggiornamenti automatici'}</Button>
+        )}
+        {supported && enabled && (
+          <Button disabled={update?.state === 'checking' || update?.state === 'downloading'} onClick={() => void window.lmu.checkForUpdates()}>
+            Controlla ora
+          </Button>
+        )}
+        {update?.state === 'ready' && (
+          <Button variant="primary" onClick={() => window.lmu.installUpdate()}>
+            Riavvia e aggiorna
+          </Button>
+        )}
+      </div>
+    </Section>
   )
 }
