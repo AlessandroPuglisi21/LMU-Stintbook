@@ -11,6 +11,7 @@ import { Segmented } from './Segmented'
 import { ClassBadge } from './Badges'
 import { LapTime } from './Time'
 import { Helmet } from './Helmet'
+import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
 
 function GapCell({ gap }: { gap: RaceGap }) {
   switch (gap.kind) {
@@ -184,8 +185,10 @@ export function Standings({ ms }: { ms: MySession }) {
                       </td>
                       <td className="num text-right text-muted">{e.driver.pitstops}</td>
                       <td className="num text-right text-muted">
-                        {grid ? `P${grid}` : '—'}
-                        {moved !== null && moved !== 0 && <span className="ml-1.5 text-faint">{moved > 0 ? `+${moved}` : `−${-moved}`}</span>}
+                        <span className="inline-flex items-center justify-end">
+                          {grid ? `P${grid}` : '—'}
+                          {moved !== null && <PositionsMoved moved={moved} />}
+                        </span>
                       </td>
                     </>
                   ) : (
@@ -218,8 +221,29 @@ export function Standings({ ms }: { ms: MySession }) {
         </table>
       </div>
       <p className="mt-3 text-[12px] text-faint">
-        Clic su un pilota per confrontare i giri e i settori con i tuoi. In verde il giro e i settori più veloci della classifica. Settori: il migliore di ogni pilota, anche da giri diversi. Passo: media dei giri puliti, almeno 3.
+        Clic su un pilota per confrontare i giri e i settori con i tuoi. In verde il giro e i settori più veloci della classifica. Settori: il migliore di ogni pilota, anche da giri diversi. Passo: media dei giri puliti, almeno 3.{isRace && ' Accanto alla partenza: posizioni guadagnate (freccia verde), perse (freccia rossa) o uguali (lineetta grigia).'}
       </p>
     </Section>
+  )
+}
+
+/** Posizioni guadagnate o perse dalla partenza: freccia verde in su, rossa in giù, lineetta grigia se uguali. */
+function PositionsMoved({ moved }: { moved: number }) {
+  if (moved === 0) {
+    return (
+      <span className="ml-2 inline-flex w-9 items-center justify-end text-faint" title="Stessa posizione della partenza">
+        <Minus size={14} strokeWidth={2.5} aria-label="Nessuna posizione guadagnata o persa" />
+      </span>
+    )
+  }
+  const up = moved > 0
+  const n = Math.abs(moved)
+  const label = n === 1 ? `1 posizione ${up ? 'guadagnata' : 'persa'}` : `${n} posizioni ${up ? 'guadagnate' : 'perse'}`
+  const Icon = up ? ArrowUp : ArrowDown
+  return (
+    <span className="ml-2 inline-flex w-9 items-center justify-end gap-0.5" style={{ color: up ? 'var(--color-best)' : 'var(--color-danger)' }} title={label}>
+      <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
+      <span aria-label={label}>{n}</span>
+    </span>
   )
 }

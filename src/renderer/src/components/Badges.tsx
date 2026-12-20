@@ -12,7 +12,7 @@ export function ClassBadge({ carClass, className = '' }: { carClass: string; cla
   const info = classInfo(carClass)
   return (
     <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${className}`}>
-      <span className="h-3 w-[3px] rounded-full" style={{ background: info.color }} aria-hidden="true" />
+      <span className="h-[0.92em] w-[3px] rounded-full" style={{ background: info.color }} aria-hidden="true" />
       {info.label}
     </span>
   )

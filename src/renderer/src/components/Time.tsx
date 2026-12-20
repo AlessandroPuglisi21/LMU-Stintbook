@@ -22,7 +22,7 @@ export function LapTime({ value, color = 'none', className = '' }: LapTimeProps)
 /** Distacco dal record: "PB" in viola se è il record, altrimenti +x.xxx attenuato. */
 export function Delta({ value, className = '' }: { value: number | null | undefined; className?: string }) {
   if (value == null || !Number.isFinite(value)) return <span className={`num text-faint ${className}`}>—</span>
-  if (Math.abs(value) < 0.0005) return <span className={`text-[11px] font-semibold tracking-wide t-pb ${className}`}>PB</span>
+  if (Math.abs(value) < 0.0005) return <span className={`text-[0.85em] font-semibold tracking-wide t-pb ${className}`}>PB</span>
   return <span className={`num ${value < 0 ? 't-best' : 'text-muted'} ${className}`}>{fmtDelta(value)}</span>
 }
 

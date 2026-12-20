@@ -146,6 +146,17 @@
     border-top: 1px solid rgb(255 255 255 / 0.05);
     white-space: nowrap;
   }
+  /* Tabella grande (Sessioni): testo di 6 px più grande, righe più alte. */
+  .sheet.sheet-lg {
+    font-size: 19px;
+  }
+  .sheet.sheet-lg th {
+    font-size: 16px;
+    padding: 0 10px 10px;
+  }
+  .sheet.sheet-lg td {
+    padding: 14px 10px;
+  }
   .sheet tbody tr.row-link {
     cursor: pointer;
   }
