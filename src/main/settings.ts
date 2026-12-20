@@ -1,12 +1,13 @@
 import { app } from 'electron'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { DEFAULT_RESULTS_FOLDER, MAX_TITLE_LENGTH, type AppSettings } from '@shared/api'
+import { existsSync } from 'node:fs'
+import { MAX_TITLE_LENGTH, type AppSettings } from '@shared/api'
 import { log } from './logger'
+import { findResultsFolder } from './locate'
 
 const DEFAULTS: AppSettings = {
-  resultsFolder: DEFAULT_RESULTS_FOLDER,
-  playerName: '',
+  resultsFolder: '',
   hiddenSessions: [],
   sessionTitles: {}
 }
@@ -28,7 +29,6 @@ function sanitize(input: unknown): AppSettings {
     if (typeof rec.resultsFolder === 'string' && rec.resultsFolder.trim()) {
       out.resultsFolder = rec.resultsFolder.trim()
     }
-    if (typeof rec.playerName === 'string') out.playerName = rec.playerName.trim()
     if (Array.isArray(rec.hiddenSessions)) {
       out.hiddenSessions = [...new Set(rec.hiddenSessions.filter(isResultName))].slice(0, MAX_ENTRIES)
     }
@@ -45,26 +45,44 @@ function sanitize(input: unknown): AppSettings {
   return out
 }
 
-export async function getSettings(): Promise<AppSettings> {
-  if (cache) return cache
+let loading: Promise<AppSettings> | null = null
+
+export function getSettings(): Promise<AppSettings> {
+  // Se la cartella non c'è (ancora), a ogni richiesta la si cerca di nuovo.
+  if (cache && cache.resultsFolder && existsSync(cache.resultsFolder)) return Promise.resolve(cache)
+  loading ??= loadSettings().finally(() => (loading = null))
+  return loading
+}
+
+async function loadSettings(): Promise<AppSettings> {
+  let settings: AppSettings
   try {
-    const raw = await readFile(settingsPath(), 'utf8')
-    cache = sanitize(JSON.parse(raw))
+    settings = sanitize(JSON.parse(await readFile(settingsPath(), 'utf8')))
   } catch {
-    cache = { ...DEFAULTS }
+    settings = { ...DEFAULTS }
   }
-  return cache
+  // Primo avvio, o cartella salvata che non esiste più: la si cerca da sola tramite Steam.
+  if (!settings.resultsFolder || !existsSync(settings.resultsFolder)) {
+    const found = await findResultsFolder()
+    if (found && found !== settings.resultsFolder) {
+      cache = settings
+      return setSettings({ resultsFolder: found })
+    }
+  }
+  cache = settings
+  return settings
 }
 
 export async function setSettings(patch: Partial<AppSettings>): Promise<AppSettings> {
-  const current = await getSettings()
+  // Con la cache già piena non si rifà la ricerca della cartella (eviterebbe un giro infinito).
+  const current = cache ?? (await getSettings())
   const next = sanitize({ ...current, ...patch })
   await mkdir(app.getPath('userData'), { recursive: true })
   await writeFile(settingsPath(), JSON.stringify(next, null, 2), 'utf8')
   cache = next
   log(
     'info',
-    `Impostazioni salvate: cartella="${next.resultsFolder}" pilota="${next.playerName || '(auto)'}" nascoste=${next.hiddenSessions.length} titoli=${Object.keys(next.sessionTitles).length}`
+    `Impostazioni salvate: cartella="${next.resultsFolder}" nascoste=${next.hiddenSessions.length} titoli=${Object.keys(next.sessionTitles).length}`
   )
   return next
 }

@@ -1,10 +1,11 @@
+import { useReplaceParams } from '../lib/nav'
 import { useMemo, useRef } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { ArrowUpRight } from 'lucide-react'
 import { useData } from '../store/data'
 import { buildRivals, sessionField, standings, type Meeting } from '../lib/field'
 import { fmtDate, fmtDelta, plural, SESSION_TYPE_LABEL } from '../lib/format'
-import { sessionPath } from '../lib/routes'
+import { sessionPath, fromHere } from '../lib/routes'
 import { Page } from '../components/Page'
 import { Section } from '../components/Section'
 import { Figure } from '../components/Figure'
@@ -26,7 +27,7 @@ const meetingLabel = (m: Meeting): string => `${fmtDate(m.ms.date)}, ${m.ms.titl
 export default function DriverDetail() {
   const { name: nameParam = '' } = useParams()
   const name = decodeURIComponent(nameParam)
-  const [params, setParams] = useSearchParams()
+  const [params, updateParams] = useReplaceParams()
   const sessionParam = params.get('sessione')
   const mine = useData((s) => s.mine)
   const playerName = useData((s) => s.playerName) ?? ''
@@ -62,14 +63,7 @@ export default function DriverDetail() {
   const { items, page } = slicePage(meetings, pageParam, pageSize)
 
   const select = (id: string, scroll: boolean): void => {
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        next.set('sessione', id)
-        return next
-      },
-      { replace: true }
-    )
+    updateParams((next) => next.set('sessione', id))
     // Dalla tabella in fondo si torna in cima, dove ci sono i tempi della sessione scelta.
     if (scroll) duelRef.current?.closest('main')?.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -106,7 +100,7 @@ export default function DriverDetail() {
               onChange={(v) => select(v, false)}
             />
           )}
-          <Link to={sessionPath(selected.ms.id)} className="link inline-flex items-center gap-1 whitespace-nowrap text-[13px]">
+          <Link to={sessionPath(selected.ms.id)} {...fromHere(name)} className="link inline-flex items-center gap-1 whitespace-nowrap text-[13px]">
             Apri la sessione <ArrowUpRight size={14} />
           </Link>
         </div>
@@ -214,6 +208,7 @@ export default function DriverDetail() {
                       <td className="text-right">
                         <Link
                           to={sessionPath(m.ms.id)}
+                          {...fromHere(name)}
                           onClick={(e) => e.stopPropagation()}
                           className="inline-grid h-6 w-6 place-items-center rounded-md text-faint transition-colors hover:bg-ink-800 hover:text-fg"
                           aria-label="Apri la sessione"

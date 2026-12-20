@@ -4,7 +4,7 @@ import { useData } from '../store/data'
 import { trackRanking, type TrackRankRow } from '../lib/field'
 import { classInfo } from '../lib/classes'
 import { fmtDate, fmtDelta } from '../lib/format'
-import { driverPath, sessionPath } from '../lib/routes'
+import { driverPath, sessionPath, fromHere } from '../lib/routes'
 import { Section } from './Section'
 import { LapTime } from './Time'
 import { Helmet } from './Helmet'
@@ -64,8 +64,8 @@ export function TrackRanking({ track, carClass }: { track: string; carClass: str
                   key={v.row.name}
                   tabIndex={0}
                   className={`row-link ${v.row.isMe ? 'me-row' : ''}`}
-                  onClick={() => navigate(sessionPath(v.row.sessionId))}
-                  onKeyDown={(e) => e.key === 'Enter' && navigate(sessionPath(v.row.sessionId))}
+                  onClick={() => navigate(sessionPath(v.row.sessionId), fromHere(track))}
+                  onKeyDown={(e) => e.key === 'Enter' && navigate(sessionPath(v.row.sessionId), fromHere(track))}
                   title="Apri la sessione di questo giro"
                 >
                   <td className="num text-muted">{v.pos}</td>
@@ -79,7 +79,7 @@ export function TrackRanking({ track, carClass }: { track: string; carClass: str
                             <span className="ml-2 text-[11px] text-muted">tu</span>
                           </>
                         ) : (
-                          <Link to={driverPath(v.row.name, v.row.sessionId)} className="hover:underline" onClick={(e) => e.stopPropagation()}>
+                          <Link to={driverPath(v.row.name, v.row.sessionId)} {...fromHere(track)} className="hover:underline" onClick={(e) => e.stopPropagation()}>
                             {v.row.name}
                           </Link>
                         )}

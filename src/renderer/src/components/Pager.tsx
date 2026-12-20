@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useState, type RefObject } from 'react'
-import { useSearchParams } from 'react-router'
+import { useReplaceParams } from '../lib/nav'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 /**
@@ -30,20 +30,15 @@ export function useRowsPerPage(tableRef: RefObject<HTMLElement | null>, fallback
 
 /** Pagina corrente nell'indirizzo (?pagina=), così tornando indietro si ritrova la stessa. */
 export function usePage(param = 'pagina'): [number, (p: number) => void] {
-  const [params, setParams] = useSearchParams()
+  const [params, update] = useReplaceParams()
   const page = Math.max(1, Number(params.get(param)) || 1)
   const setPage = useCallback(
     (p: number) =>
-      setParams(
-        (prev) => {
-          const next = new URLSearchParams(prev)
-          if (p <= 1) next.delete(param)
-          else next.set(param, String(p))
-          return next
-        },
-        { replace: true }
-      ),
-    [param, setParams]
+      update((next) => {
+        if (p <= 1) next.delete(param)
+        else next.set(param, String(p))
+      }),
+    [param, update]
   )
   return [page, setPage]
 }

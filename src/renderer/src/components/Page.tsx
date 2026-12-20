@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
+import { backLabelOf } from '../lib/routes'
 import { ChevronLeft } from 'lucide-react'
 import { Glow } from './Motion'
 
@@ -16,13 +17,29 @@ interface PageProps {
 }
 
 export function Page({ title, subtitle, actions, back, lead, glow = null, children }: PageProps) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Arrivando da un'altra pagina dell'app si torna lì (cronologia), altrimenti alla pagina madre.
+  const fromLabel = backLabelOf(location.state)
+  const canGoBack = ((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0
+  const viaHistory = fromLabel !== null && canGoBack
+  const label = viaHistory ? fromLabel : back?.label
+  const to = back?.to ?? '/'
   return (
     <div className="relative isolate">
       <Glow color={glow} className="h-[420px]" />
       <div className="mx-auto w-full max-w-[1280px] px-8 pb-20 pt-7">
-        {back && (
-          <Link to={back.to} className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted transition-colors hover:text-fg">
-            <ChevronLeft size={15} /> {back.label}
+        {(back || viaHistory) && (
+          <Link
+            to={to}
+            onClick={(e) => {
+              if (!viaHistory) return
+              e.preventDefault()
+              void navigate(-1)
+            }}
+            className="mb-3 inline-flex items-center gap-1 text-[13px] text-muted transition-colors hover:text-fg"
+          >
+            <ChevronLeft size={15} /> {label}
           </Link>
         )}
         <header className="mb-8 flex items-end justify-between gap-6">

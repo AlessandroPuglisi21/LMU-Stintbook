@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { Eye } from 'lucide-react'
 import { useData } from '../store/data'
@@ -22,24 +22,12 @@ export default function Settings() {
   const detected = useData((s) => s.detectedPlayer)
   const load = useData((s) => s.load)
   const updateSettings = useData((s) => s.updateSettings)
-  const [name, setName] = useState(settings?.playerName ?? '')
-  const [saved, setSaved] = useState(false)
   const [showIgnored, setShowIgnored] = useState(false)
-
-  useEffect(() => setName(settings?.playerName ?? ''), [settings?.playerName])
 
   const pick = async (): Promise<void> => {
     const folder = await window.lmu.pickFolder()
     if (folder) await updateSettings({ resultsFolder: folder })
   }
-
-  const saveName = async (): Promise<void> => {
-    await updateSettings({ playerName: name.trim() })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 2000)
-  }
-
-  const nameChanged = name.trim() !== (settings?.playerName ?? '')
 
   return (
     <Page title="Impostazioni">
@@ -65,26 +53,11 @@ export default function Settings() {
 
         <Section title="Pilota">
           <p className="text-[13px] text-muted">
-            Le statistiche mostrano solo i giri di questo pilota.{' '}
-            {detected ? `Riconosciuto in automatico: ${detected}.` : 'Nessun pilota riconosciuto in automatico.'}
+            {detected
+              ? `Le statistiche mostrano i giri di ${detected}, riconosciuto in automatico: è il nome che compare come giocatore nel maggior numero di sessioni.`
+              : 'Nessun pilota riconosciuto: nella cartella non ci sono ancora sessioni con giri tuoi.'}
           </p>
-          <div className="mt-3 flex items-center gap-2">
-            <label className="w-80">
-              <span className="sr-only">Nome come appare nei risultati</span>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={detected ? `Automatico (${detected})` : 'Automatico'}
-                className="h-8 w-full rounded-lg bg-ink-850 px-3 text-[13px] text-fg outline-none placeholder:text-faint hover:bg-ink-800 focus-visible:bg-ink-800"
-              />
-            </label>
-            <Button onClick={() => void saveName()} disabled={!nameChanged}>
-              {saved ? 'Salvato' : 'Salva'}
-            </Button>
-          </div>
-          <p className="mt-2 text-[13px] text-faint">Scrivi il nome come appare nei risultati, o lascia vuoto per il riconoscimento automatico.</p>
         </Section>
-
         <Section title="Sessioni nascoste">
           {hidden.length === 0 ? (
             <p className="text-[13px] text-muted">

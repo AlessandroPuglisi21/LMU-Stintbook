@@ -5,7 +5,7 @@ import { useUi, type DriverSortKey } from '../store/ui'
 import { buildRivals, type Rival } from '../lib/field'
 import { filterContext, hasContext } from '../lib/context'
 import { fmtDate, plural } from '../lib/format'
-import { driverPath } from '../lib/routes'
+import { driverPath, fromHere } from '../lib/routes'
 import { Page } from '../components/Page'
 import { SortHeader } from '../components/SortHeader'
 import { Gap } from '../components/Time'
@@ -117,8 +117,8 @@ export default function Drivers() {
                   key={r.name}
                   tabIndex={0}
                   className="row-link"
-                  onClick={() => navigate(driverPath(r.name))}
-                  onKeyDown={(e) => e.key === 'Enter' && navigate(driverPath(r.name))}
+                  onClick={() => navigate(driverPath(r.name), fromHere('Piloti'))}
+                  onKeyDown={(e) => e.key === 'Enter' && navigate(driverPath(r.name), fromHere('Piloti'))}
                 >
                   <td className="max-w-[260px] font-medium">
                     <span className="flex min-w-0 items-center gap-2.5">

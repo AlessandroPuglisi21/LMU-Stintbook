@@ -18,6 +18,11 @@ export class FolderWatcher {
 
   constructor(private readonly onChange: (event: FolderChangeEvent) => void) {}
 
+  /** Cartella osservata adesso ('' se nessuna). */
+  get current(): string {
+    return this.folder
+  }
+
   async start(folder: string): Promise<void> {
     this.stop()
     this.folder = folder

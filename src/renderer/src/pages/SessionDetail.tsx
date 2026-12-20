@@ -1,3 +1,4 @@
+import { useReplaceParams } from '../lib/nav'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Eye, EyeOff, Pencil } from 'lucide-react'
 import { MAX_TITLE_LENGTH } from '@shared/api'
@@ -440,12 +441,18 @@ function TitleEditor({ ms, onDone }: { ms: MySession; onDone: () => void }) {
 /* ---------- pagina ---------- */
 
 
+type SessionTab = 'riepilogo' | 'classifica' | 'giri'
+
 export default function SessionDetail() {
   const { id = '' } = useParams()
   const ms = useData((s) => s.byId.get(decodeURIComponent(id)))
   const combo = useData((s) => (ms ? s.combos.get(ms.key) : undefined))
   const back = { to: '/sessioni', label: 'Sessioni' }
-  const [tab, setTab] = useState<'riepilogo' | 'classifica' | 'giri'>('riepilogo')
+  // La scheda sta nell'indirizzo: tornando indietro da un pilota si ritrova la classifica.
+  const [params, updateParams] = useReplaceParams()
+  const tabParam = params.get('scheda')
+  const tab: SessionTab = tabParam === 'classifica' || tabParam === 'giri' ? tabParam : 'riepilogo'
+  const setTab = (t: SessionTab): void => updateParams((next) => (t === 'riepilogo' ? next.delete('scheda') : next.set('scheda', t)))
   const [editing, setEditing] = useState(false)
   const isHidden = useData((s) => (ms ? s.settings?.hiddenSessions.includes(ms.id) ?? false : false))
   const setSessionHidden = useData((s) => s.setSessionHidden)

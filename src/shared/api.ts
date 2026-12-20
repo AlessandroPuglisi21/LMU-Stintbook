@@ -9,8 +9,6 @@ export interface ResultFileInfo {
 export interface AppSettings {
   /** Cartella dei risultati di LMU (sola lettura). */
   resultsFolder: string
-  /** Nome del pilota da analizzare. Vuoto = rilevamento automatico. */
-  playerName: string
   /** Sessioni (nome del file) nascoste nell'app: i file restano nella cartella, intatti. */
   hiddenSessions: string[]
   /** Titoli dati alle sessioni, per nome del file. */
@@ -67,5 +65,3 @@ export const IPC = {
   log: 'lmu:log'
 } as const
 
-export const DEFAULT_RESULTS_FOLDER =
-  'D:\\SteamLibrary\\steamapps\\common\\Le Mans Ultimate\\UserData\\Log\\Results'

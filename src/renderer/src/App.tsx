@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { useData } from './store/data'
 import { TopBar } from './components/TopBar'
@@ -24,8 +24,38 @@ function Content() {
   const location = useLocation()
   const scroller = useRef<HTMLElement>(null)
 
+  const navType = useNavigationType()
+  // Posizione di scorrimento di ogni voce della cronologia: tornando indietro si riparte da lì.
+  const positions = useRef(new Map<string, number>())
+  const currentKey = useRef(location.key)
   useEffect(() => {
-    scroller.current?.scrollTo({ top: 0 })
+    currentKey.current = location.key
+  }, [location.key])
+
+  useEffect(() => {
+    const main = scroller.current
+    if (!main) return
+    const saved = navType === 'POP' ? positions.current.get(location.key) : undefined
+    if (saved === undefined) {
+      main.scrollTo({ top: 0 })
+      return
+    }
+    // La pagina nuova compare dopo la transizione: si riprova finché è abbastanza alta (al massimo 1,5 s).
+    let frame = 0
+    const started = performance.now()
+    const tryRestore = (): void => {
+      const elapsed = performance.now() - started
+      // Prima si aspetta che la pagina vecchia esca (transizione di 180 ms).
+      if (elapsed > 220 && (main.scrollHeight - main.clientHeight >= saved || elapsed > 1500)) {
+        main.scrollTo({ top: saved })
+        return
+      }
+      frame = requestAnimationFrame(tryRestore)
+    }
+    frame = requestAnimationFrame(tryRestore)
+    return () => cancelAnimationFrame(frame)
+    // Solo al cambio di pagina, non ai cambi dei parametri dell'indirizzo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname])
 
   const isSettings = location.pathname.startsWith('/impostazioni')
@@ -65,7 +95,11 @@ function Content() {
   return (
     <>
       {showContext && <ContextBar />}
-      <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
+      <main
+        ref={scroller}
+        className="min-h-0 flex-1 overflow-y-auto"
+        onScroll={(e) => positions.current.set(currentKey.current, e.currentTarget.scrollTop)}
+      >
         {body}
       </main>
     </>

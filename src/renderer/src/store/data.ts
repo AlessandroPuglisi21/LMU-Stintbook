@@ -112,12 +112,13 @@ export const useData = create<DataState>((set, get) => ({
     set(silent ? { refreshing: true } : { status: 'loading', refreshing: true, error: null, progress: { done: 0, total: 0 } })
     const before = new Set(get().mine.map((m) => m.id))
     try {
-      const settings = get().settings ?? (await window.lmu.getSettings())
+      const settings = await window.lmu.getSettings()
+      set({ settings })
       const res = await loadAllSessions((done, total) => {
         if (!silent) set({ progress: { done, total } })
       })
       const detected = identifyPlayer(res.sessions)
-      const player = settings.playerName || detected
+      const player = detected
       const { mine, ignored } = player
         ? buildMySessions(res.sessions, player)
         : { mine: [], ignored: [] as IgnoredFile[] }

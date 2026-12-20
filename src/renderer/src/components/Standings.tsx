@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useData } from '../store/data'
 import { fieldClasses, raceGap, sessionField, standings, type FieldEntry, type RaceGap } from '../lib/field'
-import { SECTORS, sessionPaceLabel, type MySession } from '../lib/stats'
+import { SECTORS, sessionPaceLabel, sessionTitle, type MySession } from '../lib/stats'
 import { classInfo } from '../lib/classes'
 import { fmtDelta, fmtLap, plural } from '../lib/format'
-import { driverPath } from '../lib/routes'
+import { driverPath, fromHere } from '../lib/routes'
 import { Section } from './Section'
 import { Segmented } from './Segmented'
 import { ClassBadge } from './Badges'
@@ -157,8 +157,8 @@ export function Standings({ ms }: { ms: MySession }) {
                   key={e.name}
                   className={e.isMe ? 'me-row' : 'row-link'}
                   tabIndex={e.isMe ? undefined : 0}
-                  onClick={e.isMe ? undefined : () => navigate(driverPath(e.name, ms.id))}
-                  onKeyDown={e.isMe ? undefined : (ev) => ev.key === 'Enter' && navigate(driverPath(e.name, ms.id))}
+                  onClick={e.isMe ? undefined : () => navigate(driverPath(e.name, ms.id), fromHere(sessionTitle(ms)))}
+                  onKeyDown={e.isMe ? undefined : (ev) => ev.key === 'Enter' && navigate(driverPath(e.name, ms.id), fromHere(sessionTitle(ms)))}
                   title={e.isMe ? undefined : `Confronta i tuoi giri con quelli di ${e.name}`}
                 >
                   <td className="num text-muted">{pos}</td>

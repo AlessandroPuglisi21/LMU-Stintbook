@@ -9,7 +9,7 @@ import { TrackMap } from '../components/TrackMap'
 import { myPlacing } from '../lib/field'
 import { classInfo } from '../lib/classes'
 import { fmtDate, fmtTime } from '../lib/format'
-import { sessionPath } from '../lib/routes'
+import { sessionPath, fromHere } from '../lib/routes'
 import type { SessionType } from '../lib/types'
 import { Page } from '../components/Page'
 import { Select } from '../components/Select'
@@ -165,8 +165,8 @@ export default function Sessions() {
                   <tr
                     key={ms.id}
                     tabIndex={0}
-                    onClick={() => navigate(sessionPath(ms.id))}
-                    onKeyDown={(e) => e.key === 'Enter' && navigate(sessionPath(ms.id))}
+                    onClick={() => navigate(sessionPath(ms.id), fromHere('Sessioni'))}
+                    onKeyDown={(e) => e.key === 'Enter' && navigate(sessionPath(ms.id), fromHere('Sessioni'))}
                     className="row-link"
                   >
                     <td>

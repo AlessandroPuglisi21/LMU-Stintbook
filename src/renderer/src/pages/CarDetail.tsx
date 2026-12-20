@@ -91,7 +91,7 @@ export default function CarDetail() {
       <Section title="Sessioni recenti con questa auto">
         <div className="flex flex-col gap-2.5">
           {recent.map((ms) => (
-            <SessionCard key={ms.id} ms={ms} pb={combos.get(ms.key)?.bestLap?.time ?? null} />
+            <SessionCard key={ms.id} ms={ms} pb={combos.get(ms.key)?.bestLap?.time ?? null} from={car} />
           ))}
         </div>
       </Section>

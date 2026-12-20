@@ -8,13 +8,14 @@ Funziona completamente offline: nessun server, nessuna porta aperta. Legge la ca
 
 Doppio clic sul collegamento **LMU Lap Tracker** sul Desktop.
 
-All'avvio l'app legge tutti i file della cartella:
+Al primo avvio l'app trova da sola la cartella dei risultati di LMU tramite Steam (registro di Windows e librerie di Steam), per esempio:
 
 ```
-D:\SteamLibrary\steamapps\common\Le Mans Ultimate\UserData\Log\Results
+C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\Log\Results
 ```
 
-Il percorso si cambia in **Impostazioni** (pulsante "Scegli cartella"). Quando LMU salva una nuova sessione, l'app si aggiorna da sola e mostra l'avviso "Nuova sessione caricata".
+Se non la trova, una schermata spiega come recuperarla da Steam (Libreria → clic destro su Le Mans Ultimate → Gestisci → Sfoglia i file locali → UserData\Log\Results) e permette di sceglierla. Il percorso si cambia anche in **Impostazioni** (pulsante "Scegli cartella").
+Il pilota viene riconosciuto in automatico: è il nome che compare come giocatore nel maggior numero di sessioni. Quando LMU salva una nuova sessione, l'app si aggiorna da sola e mostra l'avviso "Nuova sessione caricata".
 
 ## Pagine
 
@@ -32,7 +33,7 @@ In alto ci sono cinque voci: **Panoramica**, **Sessioni**, **Garage**, **Piste**
 | **Garage** | Le auto guidate, raggruppate per classe, con numero di gara, sessioni, km, ore e piste. Ogni auto ha la sua pagina con il record su ogni pista e le sessioni recenti |
 | **Piste** | Le piste con la mappa del tracciato e il record, poi tutte le altre piste di LMU con il DLC che le contiene e il lucchetto su quelle dei DLC che non hai (letti dalla configurazione locale di Steam, in sola lettura). Nella pagina di una pista scegli l'auto e trovi il record con i settori, e le schede **Andamento** (giro migliore nel tempo, dove migliorare, passo e costanza), **Le tue sessioni** e **Tra i piloti incontrati** |
 | **Piloti** | I piloti incontrati online, ognuno col suo casco colorato: in quante gare hai chiuso davanti, chi va più forte sul giro, distacco tipico. Nella pagina di un pilota prima **i suoi tempi** della sessione scelta (giro migliore, passo, tabella dei giri), poi il **confronto con te**: testa a testa, tutti i giri (media per settore, grafici, distacco in pista in gara, tabella giro per giro) oppure un giro alla volta, scegliendo i due giri da confrontare settore per settore |
-| **Impostazioni** | Cartella dei risultati, nome del pilota, sessioni nascoste (da ripristinare), file ignorati |
+| **Impostazioni** | Cartella dei risultati, pilota riconosciuto, sessioni nascoste (da ripristinare), file ignorati |
 
 Le mappe dei tracciati vengono da OpenStreetMap (© OpenStreetMap contributors) e sono incluse nell'app: le varianti di alcune piste sono indicative.
 

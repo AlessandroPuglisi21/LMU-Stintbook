@@ -9,7 +9,7 @@ import { recentRecords, sectorColor, sectorOf, SECTORS, totals, trackSummaries, 
 import { myPlacing } from '../lib/field'
 import { classInfo } from '../lib/classes'
 import { fmtDelta, fmtLap, fmtRelative, plural, SESSION_TYPE_LABEL } from '../lib/format'
-import { carPath, sessionPath, trackPath } from '../lib/routes'
+import { carPath, sessionPath, trackPath, fromHere } from '../lib/routes'
 import { Page } from '../components/Page'
 import { Section } from '../components/Section'
 import { HeroLap } from '../components/HeroLap'
@@ -31,7 +31,7 @@ function LastSession({ ms }: { ms: MySession }) {
   const pb = combo?.bestLap?.time ?? null
   const color = classInfo(ms.carClass).color
   return (
-    <Link to={sessionPath(ms.id)} className="surface group relative isolate grid grid-cols-[minmax(0,1fr)_420px] items-center gap-8 overflow-hidden p-8">
+    <Link to={sessionPath(ms.id)} {...fromHere('Panoramica')} className="surface group relative isolate grid grid-cols-[minmax(0,1fr)_420px] items-center gap-8 overflow-hidden p-8">
       <Glow color={color} />
       <div className="min-w-0">
         <div className="mb-5 flex items-center gap-3">
@@ -163,7 +163,7 @@ export default function Home() {
           <Stagger className="flex flex-col gap-2.5">
             {data.recent.slice(0, 6).map((ms) => (
               <StaggerItem key={ms.id}>
-                <SessionCard ms={ms} pb={combos.get(ms.key)?.bestLap?.time ?? null} record={data.recordIds.has(ms.id)} />
+                <SessionCard ms={ms} pb={combos.get(ms.key)?.bestLap?.time ?? null} record={data.recordIds.has(ms.id)} from="Panoramica" />
               </StaggerItem>
             ))}
           </Stagger>

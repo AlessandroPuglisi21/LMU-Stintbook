@@ -5,7 +5,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { DOMParser } from '@xmldom/xmldom'
-import { DEFAULT_RESULTS_FOLDER } from '../src/shared/api'
 import { parseResultFile, type XDocument } from '../src/renderer/src/lib/parser'
 import {
   buildCombos,
@@ -23,7 +22,9 @@ import type { IgnoredFile, Session } from '../src/renderer/src/lib/types'
 import { trackMap } from '../src/renderer/src/lib/trackmaps'
 import { duelOf, duelRows, duelSentence, pickLap } from '../src/renderer/src/lib/duel'
 
-const folder = process.argv[2] ?? DEFAULT_RESULTS_FOLDER
+// Cartella: argomento, variabile LMU_RESULTS o il percorso di Steam predefinito.
+const folder =
+  process.argv[2] ?? process.env.LMU_RESULTS ?? 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\Le Mans Ultimate\\UserData\\Log\\Results'
 const parseXml = (text: string): XDocument =>
   new DOMParser().parseFromString(text, 'text/xml') as unknown as XDocument
 

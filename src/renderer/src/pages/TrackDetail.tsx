@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useReplaceParams } from '../lib/nav'
+import { useMemo } from 'react'
+import { useNavigate, useParams } from 'react-router'
 import { useData } from '../store/data'
 import {
   bestRacePace,
@@ -16,7 +17,7 @@ import {
 } from '../lib/stats'
 import { classInfo } from '../lib/classes'
 import { fmtDate, fmtDateShort, fmtDelta, fmtLength, SESSION_TYPE_LABEL, sessionTickFormatter } from '../lib/format'
-import { sessionPath } from '../lib/routes'
+import { sessionPath, fromHere } from '../lib/routes'
 import { Page } from '../components/Page'
 import { Panel, Section } from '../components/Section'
 import { CarPicker, ALL_CARS, CLASS_PREFIX } from '../components/CarPicker'
@@ -88,7 +89,7 @@ function Progress({ combo }: { combo: ComboRecords }) {
       <Section title="Giro migliore, sessione dopo sessione">
         <Panel>
           <p className="mb-4 text-[13px] text-muted">La linea viola è il tuo record: scende ogni volta che lo batti. Clic su un punto per aprire la sessione.</p>
-          <ProgressChart rows={data.progress} onSelect={(i) => combo.sessions[i] && navigate(sessionPath(combo.sessions[i].id))} />
+          <ProgressChart rows={data.progress} onSelect={(i) => combo.sessions[i] && navigate(sessionPath(combo.sessions[i].id), fromHere(combo.sessions[i].track))} />
         </Panel>
       </Section>
 
@@ -136,6 +137,7 @@ function Progress({ combo }: { combo: ComboRecords }) {
 }
 
 type TabKey = 'andamento' | 'sessioni' | 'piloti'
+const TAB_KEYS: TabKey[] = ['andamento', 'sessioni', 'piloti']
 
 export default function TrackDetail() {
   const { track: trackParam = '' } = useParams()
@@ -144,8 +146,11 @@ export default function TrackDetail() {
   const combos = useData((s) => s.combos)
   const ctx = useUi((s) => s.ctx)
   const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
-  const [tab, setTab] = useState<TabKey | null>(null)
+  const [params, updateParams] = useReplaceParams()
+  // La scheda sta nell'indirizzo: tornando indietro da un pilota si ritrova quella aperta.
+  const tabParam = params.get('scheda')
+  const tab: TabKey | null = TAB_KEYS.includes(tabParam as TabKey) ? (tabParam as TabKey) : null
+  const setTab = (t: TabKey): void => updateParams((next) => next.set('scheda', t))
 
   const onTrack = useMemo(() => all.filter((m) => m.track === track), [all, track])
   const carStats = useMemo(
@@ -195,7 +200,7 @@ export default function TrackDetail() {
       glow={glow}
       title={track}
       subtitle={`${first.trackVenue !== track ? `${first.trackVenue}, ` : ''}${fmtLength(first.trackLength)}. ${onTrack.length} sessioni su questa pista.${dlcOf ? ` Pista del DLC ${dlcName(dlcOf)}.` : ''}`}
-      actions={<CarPicker value={selection} cars={carStats} onChange={(v) => setParams({ auto: v }, { replace: true })} />}
+      actions={<CarPicker value={selection} cars={carStats} onChange={(v) => updateParams((next) => next.set('auto', v))} />}
     >
       {board.length === 0 ? (
         <EmptyState title="Nessun giro valido con questa scelta">Prova con un'altra auto o con tutte le auto.</EmptyState>
@@ -287,8 +292,8 @@ export default function TrackDetail() {
                         key={r.session.id}
                         tabIndex={0}
                         className="row-link"
-                        onClick={() => navigate(sessionPath(r.session.id))}
-                        onKeyDown={(e) => e.key === 'Enter' && navigate(sessionPath(r.session.id))}
+                        onClick={() => navigate(sessionPath(r.session.id), fromHere(track))}
+                        onKeyDown={(e) => e.key === 'Enter' && navigate(sessionPath(r.session.id), fromHere(track))}
                       >
                         <td className="num text-muted">{idx + 1}</td>
                         <td className="text-right">

@@ -69,6 +69,9 @@ function createWindow(): void {
 function registerIpc(): void {
   ipcMain.handle(IPC.listResultFiles, async () => {
     const { resultsFolder } = await getSettings()
+    // La cartella può essere stata trovata ora (primo avvio o nuovo tentativo): la si osserva.
+    if (resultsFolder && resultsFolder !== watcher.current) await watcher.start(resultsFolder)
+    if (!resultsFolder) throw new Error('Cartella dei risultati non trovata')
     const files = await listResultFiles(resultsFolder)
     log('info', `Elenco file: ${files.length} XML in "${resultsFolder}"`)
     return files
@@ -129,8 +132,8 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc()
     createWindow()
     const { resultsFolder } = await getSettings()
-    log('info', `Cartella risultati: "${resultsFolder}" ${existsSync(resultsFolder) ? '(trovata)' : '(NON trovata)'}`)
-    await watcher.start(resultsFolder)
+    log('info', `Cartella risultati: "${resultsFolder}" ${resultsFolder && existsSync(resultsFolder) ? '(trovata)' : '(NON trovata)'}`)
+    if (resultsFolder) await watcher.start(resultsFolder)
   })
 
   app.on('window-all-closed', () => {

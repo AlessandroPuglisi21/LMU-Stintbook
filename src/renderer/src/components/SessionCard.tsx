@@ -5,19 +5,20 @@ import { myPlacing } from '../lib/field'
 import { mapOf } from '../lib/catalog'
 import { classInfo } from '../lib/classes'
 import { fmtDelta, fmtLap, fmtRelative, fmtTime, SESSION_TYPE_LABEL } from '../lib/format'
-import { sessionPath } from '../lib/routes'
+import { sessionPath, fromHere } from '../lib/routes'
 import { TrackMap } from './TrackMap'
 import { NumberPanel } from './NumberPanel'
 
 /** Una sessione come scheda: mappa, pista, auto, giro migliore, distacco dal record e posizione. */
-export function SessionCard({ ms, pb, record = false }: { ms: MySession; pb: number | null; record?: boolean }) {
+/** `from`: etichetta per tornare qui dalla sessione (es. "Panoramica"). */
+export function SessionCard({ ms, pb, record = false, from }: { ms: MySession; pb: number | null; record?: boolean; from?: string }) {
   const playerName = useData((s) => s.playerName) ?? ''
   const placing = myPlacing(ms, playerName)
   const delta = ms.bestTime !== null && pb !== null ? ms.bestTime - pb : null
   const isPb = delta !== null && Math.abs(delta) < 0.0005
   const color = classInfo(ms.carClass).color
   return (
-    <Link to={sessionPath(ms.id)} className="surface surface-hover group relative flex items-center gap-5 p-4 pr-5">
+    <Link to={sessionPath(ms.id)} {...(from ? fromHere(from) : {})} className="surface surface-hover group relative flex items-center gap-5 p-4 pr-5">
       <span className="absolute inset-y-4 left-0 w-[3px] rounded-r-full" style={{ background: color }} aria-hidden="true" />
       <div className="grid h-[72px] w-[84px] shrink-0 place-items-center rounded-xl bg-black/20">
         <TrackMap {...mapOf(ms)} size={64} weight={2} draw={false} color="var(--color-muted)" className="transition-[filter] group-hover:brightness-150" />
