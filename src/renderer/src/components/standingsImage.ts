@@ -122,9 +122,6 @@ export async function renderStandingsImage(data: ShareStandings): Promise<Blob> 
   glow.addColorStop(1, `${data.classColor}00`)
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, W, H)
-  // Striscia nel colore della classe sul bordo sinistro.
-  ctx.fillStyle = data.classColor
-  ctx.fillRect(0, 0, 6, H)
 
   // Tracciato in alto a destra, con bagliore.
   if (data.map) {
@@ -192,9 +189,6 @@ export async function renderStandingsImage(data: ShareStandings): Promise<Blob> 
     if (r.isMe) {
       ctx.fillStyle = 'rgba(207,227,255,0.08)'
       roundRect(ctx, PAD - 16, y + 3, W - PAD * 2 + 32, ROW - 6, 12)
-      ctx.fill()
-      ctx.fillStyle = data.classColor
-      roundRect(ctx, PAD - 16, y + 3, 5, ROW - 6, 3)
       ctx.fill()
     } else if (i > 0) {
       ctx.fillStyle = 'rgba(255,255,255,0.06)'
