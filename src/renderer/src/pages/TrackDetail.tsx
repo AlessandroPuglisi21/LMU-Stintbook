@@ -20,6 +20,8 @@ import { sessionPath } from '../lib/routes'
 import { Page } from '../components/Page'
 import { Panel, Section } from '../components/Section'
 import { CarPicker, ALL_CARS, CLASS_PREFIX } from '../components/CarPicker'
+import { venueIdOf } from '../lib/trackmaps'
+import { dlcName, lmuTrack } from '../lib/lmu'
 import { TrackMap } from '../components/TrackMap'
 import { Glow } from '../components/Motion'
 import { Tabs } from '../components/Tabs'
@@ -186,12 +188,13 @@ export default function TrackDetail() {
   const canProgress = Boolean(combo && combo.sessions.length >= 2)
   const activeTab: TabKey = tab ?? (canProgress ? 'andamento' : 'sessioni')
 
+  const dlcOf = lmuTrack(venueIdOf(first.trackVenue, track))?.dlc ?? null
   return (
     <Page
       back={back}
       glow={glow}
       title={track}
-      subtitle={`${first.trackVenue !== track ? `${first.trackVenue}, ` : ''}${fmtLength(first.trackLength)}. ${onTrack.length} sessioni su questa pista.`}
+      subtitle={`${first.trackVenue !== track ? `${first.trackVenue}, ` : ''}${fmtLength(first.trackLength)}. ${onTrack.length} sessioni su questa pista.${dlcOf ? ` Pista del DLC ${dlcName(dlcOf)}.` : ''}`}
       actions={<CarPicker value={selection} cars={carStats} onChange={(v) => setParams({ auto: v }, { replace: true })} />}
     >
       {board.length === 0 ? (

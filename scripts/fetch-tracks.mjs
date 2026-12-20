@@ -7,6 +7,11 @@
  *  1. relazioni route=raceway (una per variante, con nome e lunghezza): i tratti vengono uniti in ordine;
  *  2. se mancano, anello di tratti highway=raceway con lunghezza più vicina a quella attesa.
  *
+ * Opzioni per pista: `rels` (relazioni OSM da usare anche se non sono route=raceway, es. un circuito cittadino),
+ * `exclude` (nomi dei tratti da scartare), `snap` (metri entro cui unire gli estremi staccati, predefinito 8),
+ * `maxTurn` (svolta massima in gradi agli incroci: evita anelli a zigzag tra tracciati paralleli).
+ * Per le prove senza rete: OSM_FILE (XML della chiamata `map`) oppure OSM_JSON (risposta di Overpass).
+ *
  * Dati © OpenStreetMap contributors, licenza ODbL: l'app mostra l'attribuzione.
  *
  * Uso: node scripts/fetch-tracks.mjs [id ...]
@@ -35,17 +40,17 @@ const VENUES = [
   { id: 'portimao', name: 'Portimão', keys: ['algarve', 'portimao'], c: [37.2272, -8.6267], r: 0.015, targets: [4635] },
   { id: 'sebring', name: 'Sebring', keys: ['sebring'], c: [27.4547, -81.3483], r: 0.02, targets: [5820, 3700] },
   { id: 'lemans', name: 'Le Mans', keys: ['sarthe', 'le mans', '24 heures'], c: [47.935, 0.215], r: 0.07, targets: [13624] },
-  { id: 'cota', name: 'Austin', keys: ['americas', 'cota', 'austin'], c: [30.1328, -97.6411], r: 0.015, targets: [5513, 3702] },
+  { id: 'cota', name: 'Austin', keys: ['americas', 'cota', 'austin'], c: [30.1328, -97.6411], r: 0.015, targets: [5513, 3702], snap: 90 },
   { id: 'lusail', name: 'Lusail', keys: ['lusail', 'losail', 'qatar'], c: [25.49, 51.4542], r: 0.015, targets: [5419] },
   { id: 'barcelona', name: 'Barcellona', keys: ['catalunya', 'barcelona', 'barcellona'], c: [41.57, 2.2611], r: 0.015, targets: [4657] },
-  { id: 'paulricard', name: 'Paul Ricard', keys: ['paul ricard', 'castellet'], c: [43.2506, 5.7917], r: 0.02, targets: [5842], noCycle: true },
-  { id: 'silverstone', name: 'Silverstone', keys: ['silverstone'], c: [52.0786, -1.0169], r: 0.02, targets: [5891] },
+  { id: 'paulricard', name: 'Paul Ricard', keys: ['paul ricard', 'castellet'], c: [43.2506, 5.7917], r: 0.02, targets: [5842], exclude: /driving center|glisse|terrain|^stand$/i, maxTurn: 75 },
+  { id: 'silverstone', name: 'Silverstone', keys: ['silverstone'], c: [52.0786, -1.0169], r: 0.02, targets: [5891], exclude: /stowe circuit/i },
   { id: 'daytona', name: 'Daytona', keys: ['daytona'], c: [29.1852, -81.0705], r: 0.015, targets: [5729] },
   { id: 'indianapolis', name: 'Indianapolis', keys: ['indianapolis'], c: [39.795, -86.2347], r: 0.015, targets: [3925, 4192] },
   { id: 'lagunaseca', name: 'Laguna Seca', keys: ['laguna seca'], c: [36.5843, -121.7535], r: 0.01, targets: [3602] },
-  { id: 'longbeach', name: 'Long Beach', keys: ['long beach'], c: [33.765, -118.189], r: 0.015, targets: [3167] },
+  { id: 'longbeach', name: 'Long Beach', keys: ['long beach'], c: [33.765, -118.189], r: 0.015, targets: [3167], rels: [18052024] },
   { id: 'roadatlanta', name: 'Road Atlanta', keys: ['road atlanta'], c: [34.146, -83.817], r: 0.012, targets: [4088] },
-  { id: 'watkinsglen', name: 'Watkins Glen', keys: ['watkins glen'], c: [42.3369, -76.9272], r: 0.015, targets: [5430, 3400] }
+  { id: 'watkinsglen', name: 'Watkins Glen', keys: ['watkins glen'], c: [42.3369, -76.9272], r: 0.015, targets: [5430, 3943] }
 ]
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -77,9 +82,14 @@ function emptyArea() {
   return { nodes: new Map(), ways: new Map(), relations: new Map() }
 }
 
-async function areaFromOverpass(bbox) {
-  const q = `[out:json][timeout:120];(rel["route"="raceway"](${bbox});way["highway"="raceway"](${bbox}););(._;>;);out body qt;`
-  const data = await overpass(q)
+async function areaFromOverpass(bbox, rels = []) {
+  const extra = rels.map((id) => `rel(${id});`).join('')
+  const q = `[out:json][timeout:120];(rel["route"="raceway"](${bbox});way["highway"="raceway"](${bbox});${extra});(._;>;);out body qt;`
+  return areaFromJson(await overpass(q))
+}
+
+/** Risposta JSON di Overpass -> area. */
+function areaFromJson(data) {
   const area = emptyArea()
   for (const e of data.elements) {
     if (e.type === 'node') area.nodes.set(e.id, { lat: e.lat, lon: e.lon })
@@ -144,10 +154,11 @@ function parseOsmXml(xml, area = emptyArea()) {
 async function loadArea(v) {
   // Per le prove: OSM_FILE=percorso di un XML scaricato con la chiamata `map`, senza andare in rete.
   if (process.env.OSM_FILE) return parseOsmXml(readFileSync(process.env.OSM_FILE, 'utf8'))
+  if (process.env.OSM_JSON) return areaFromJson(JSON.parse(readFileSync(process.env.OSM_JSON, 'utf8')))
   const [lat, lon] = v.c
   const box = [lat - v.r, lon - v.r, lat + v.r, lon + v.r]
   try {
-    return await areaFromOverpass(box.join(','))
+    return await areaFromOverpass(box.join(','), v.rels ?? [])
   } catch {
     console.warn('  ripiego: API di OpenStreetMap')
     return areaFromOsmApi(box)
@@ -191,9 +202,9 @@ function chain(segments) {
 
 /**
  * Su OSM capita che due tratti consecutivi finiscano vicini senza condividere il nodo:
- * l'estremo isolato viene agganciato al nodo più vicino di un altro tratto (entro 8 m).
+ * l'estremo isolato viene agganciato al nodo più vicino di un altro tratto (entro 8 m, o `snap` metri per la pista).
  */
-function snapEnds(ways, nodes) {
+function snapEnds(ways, nodes, maxD = 8) {
   const use = new Map()
   for (const w of ways) for (const n of w.nodes) use.set(n, (use.get(n) ?? 0) + 1)
   const out = ways.map((w) => ({ ...w, nodes: [...w.nodes] }))
@@ -203,7 +214,7 @@ function snapEnds(ways, nodes) {
       const p = nodes.get(id)
       if (!p || use.get(id) > 1) continue
       let best = null
-      let bestD = 8
+      let bestD = maxD
       for (const o of out) {
         if (o === w) continue
         for (const n of o.nodes) {
@@ -223,8 +234,19 @@ function snapEnds(ways, nodes) {
 }
 
 /** Anello di tratti raceway con lunghezza più vicina al target (ricerca di cicli semplici, limitata). */
-function cycleNear(rawWays, nodes, target) {
-  const ways = snapEnds(rawWays, nodes)
+/** Direzione (radianti) dal punto a al punto b, in un piano locale. */
+function heading(a, b) {
+  return Math.atan2(b.lat - a.lat, (b.lon - a.lon) * Math.cos((a.lat * Math.PI) / 180))
+}
+
+/** Primo punto a più di `m` metri dall'estremo, per una direzione stabile anche con nodi fitti. */
+function pointAway(pts, m) {
+  for (let i = 1; i < pts.length; i++) if (dist(pts[0], pts[i]) >= m) return pts[i]
+  return pts[pts.length - 1]
+}
+
+function cycleNear(rawWays, nodes, target, snap = 8, maxTurn = 180) {
+  const ways = snapEnds(rawWays, nodes, snap)
   const use = new Map()
   for (const w of ways) for (const n of w.nodes) use.set(n, (use.get(n) ?? 0) + 1)
   const isVertex = (w, i) => i === 0 || i === w.nodes.length - 1 || use.get(w.nodes[i]) > 1
@@ -266,6 +288,18 @@ function cycleNear(rawWays, nodes, target) {
         const e = edges[ei]
         if (e.loop) continue
         const next = e.a === v ? e.b : e.a
+        if (maxTurn < 180 && stack.length) {
+          // Svolta all'incrocio: direzione d'arrivo del tratto precedente contro quella di partenza del nuovo.
+          const prev = stack[stack.length - 1]
+          const pe = edges[prev.ei]
+          const inPts = pe.a === prev.from ? [...pe.pts].reverse() : pe.pts
+          const outPts = e.a === v ? e.pts : [...e.pts].reverse()
+          const hin = heading(pointAway(inPts, 25), inPts[0])
+          const hout = heading(outPts[0], pointAway(outPts, 25))
+          let turn = Math.abs(hout - hin)
+          if (turn > Math.PI) turn = 2 * Math.PI - turn
+          if ((turn * 180) / Math.PI > maxTurn) continue
+        }
         const nl = len + e.len
         if (next === startV && stack.length >= 1) {
           stack.push({ ei, from: v })
@@ -371,8 +405,8 @@ async function fetchVenue(v) {
   const layouts = []
   const geometry = (way) => way.nodes.map((id) => area.nodes.get(id)).filter(Boolean)
 
-  for (const rel of area.relations.values()) {
-    if (rel.tags.route !== 'raceway') continue
+  for (const [id, rel] of area.relations) {
+    if (rel.tags.route !== 'raceway' && !(v.rels ?? []).includes(id)) continue
     const segs = rel.members
       .filter((m) => m.type === 'way' && !/pit/i.test(m.role ?? '') && area.ways.has(m.ref))
       .map((m) => geometry(area.ways.get(m.ref)))
@@ -385,18 +419,20 @@ async function fetchVenue(v) {
   }
 
   // Ripiego: anelli di tratti raceway per i target non coperti da una relazione vicina (±4%).
-  // noCycle: piste dove gli anelli trovati ripassano su tratti paralleli (Paul Ricard ha decine di varianti).
-  const missing = v.noCycle ? [] : v.targets.filter((t) => !layouts.some((l) => Math.abs(l.length - t) / t < 0.04))
+  const missing = v.targets.filter((t) => !layouts.some((l) => Math.abs(l.length - t) / t < 0.04))
   if (missing.length) {
     const ways = [...area.ways.values()].filter(
       (w) =>
         w.tags.highway === 'raceway' &&
         w.tags.area !== 'yes' &&
         !/karting|drag|motocross|dirt/i.test(w.tags.sport ?? '') &&
-        !/\bpit|pitlane|paddock|stands|boxengasse/i.test(`${w.tags.name ?? ''} ${w.tags.raceway ?? ''} ${w.tags.service ?? ''}`)
+        !/unpaved|dirt|gravel|grass/i.test(w.tags.surface ?? '') &&
+        !(v.exclude && v.exclude.test(w.tags.name ?? '')) &&
+        // "Pit Straight" è il rettilineo di gara (Silverstone): resta.
+        !/\bpit(?!\s*straight)|pitlane|paddock|^stands?$|boxengasse/i.test(`${w.tags.name ?? ''} ${w.tags.raceway ?? ''} ${w.tags.service ?? ''}`)
     )
     for (const t of missing) {
-      const c = cycleNear(ways, area.nodes, t)
+      const c = cycleNear(ways, area.nodes, t, v.snap, v.maxTurn)
       if (c && Math.abs(c.len - t) / t < 0.12) layouts.push({ source: 'cycle', name: `anello ~${t} m`, length: Math.round(c.len), pts: c.pts })
     }
   }

@@ -19,6 +19,9 @@ const KNOWN: Record<string, Omit<ClassInfo, 'id'>> = {
   Innovative: { label: 'Garage 56', color: '#C9D3E0', order: 6 }
 }
 
+/** Tutte le classi di LMU, una volta sola e in ordine (per la legenda dei colori). */
+export const ALL_CLASSES: ClassInfo[] = ['Hyper', 'LMP2', 'LMP2_ELMS', 'LMP3', 'GTE', 'GT3', 'Innovative'].map((id) => ({ id, ...KNOWN[id] }))
+
 export function classInfo(raw: string): ClassInfo {
   const k = KNOWN[raw]
   if (k) return { id: raw, ...k }

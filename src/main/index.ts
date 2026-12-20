@@ -5,6 +5,7 @@ import { IPC, type AppSettings, type LogLevel } from '@shared/api'
 import { getSettings, setSettings } from './settings'
 import { listResultFiles, readResultFile } from './results'
 import { FolderWatcher } from './watcher'
+import { readOwnedDlc } from './steam'
 import { log, logPath } from './logger'
 
 const BACKGROUND = '#0F131A'
@@ -98,6 +99,11 @@ function registerIpc(): void {
       ? await dialog.showOpenDialog(mainWindow, opts)
       : await dialog.showOpenDialog(opts)
     return res.canceled || res.filePaths.length === 0 ? null : res.filePaths[0]
+  })
+
+  ipcMain.handle(IPC.getOwnedDlc, async () => {
+    const { resultsFolder } = await getSettings()
+    return readOwnedDlc(resultsFolder)
   })
 
   ipcMain.on(IPC.log, (_e, level: LogLevel, message: string) => {

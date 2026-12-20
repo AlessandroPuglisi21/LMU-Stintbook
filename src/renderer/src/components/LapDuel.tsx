@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { SECTORS, sessionPaceLabel, type MySession } from '../lib/stats'
 import type { FieldEntry } from '../lib/field'
 import { comparableLaps, duelOf, duelRows, duelSentence, duelSummary, pickLap, type DuelRow, type LapChoice } from '../lib/duel'
-import { fmtDelta, fmtLap, fmtSpeed, plural } from '../lib/format'
+import { fmtDelta, fmtLap, fmtSpeed } from '../lib/format'
 import type { Lap } from '../lib/types'
 import { SERIES } from '../charts/common'
 import { MultiLineChart, type MultiRow } from '../charts/MultiLineChart'
@@ -33,6 +33,15 @@ function DeltaText({ value, className = '' }: { value: number | null; className?
   if (value === null) return <span className={`num text-faint ${className}`}>—</span>
   const tone = value < -0.0005 ? 't-best' : value > 0.0005 ? 'text-danger/85' : 'text-muted'
   return <span className={`num ${tone} ${className}`}>{fmtDelta(value)}</span>
+}
+
+const secs = (v: number): string => `${Math.abs(v).toFixed(3).replace('.', ',')} s`
+
+/** Differenza a parole: "guadagni 0,186 s" in verde, "perdi 0,135 s" in rosso. */
+function DeltaWords({ value }: { value: number | null }) {
+  if (value === null) return <span className="text-faint">—</span>
+  if (Math.abs(value) < 0.0005) return <span className="text-muted">pari</span>
+  return value < 0 ? <span className="t-best">guadagni {secs(value)}</span> : <span className="text-danger/85">perdi {secs(value)}</span>
 }
 
 /* ---------- testa a testa ---------- */
@@ -119,18 +128,18 @@ interface BarRow {
 /** Righe con barra divergente: verso sinistra (verde) dove guadagni, verso destra (rosso) dove perdi. */
 function DeltaBars({ rows, name, values = true }: { rows: BarRow[]; name: string; values?: boolean }) {
   const max = Math.max(0.05, ...rows.filter((r) => r.bar).map((r) => Math.abs(r.delta ?? 0)))
-  const cols = values ? 'grid-cols-[90px_90px_minmax(0,1fr)_90px_90px]' : 'grid-cols-[90px_minmax(0,1fr)_90px]'
+  const cols = values ? 'grid-cols-[90px_90px_minmax(0,1fr)_90px_130px]' : 'grid-cols-[90px_minmax(0,1fr)_130px]'
   const line = (r: BarRow): string => (r.bar ? '' : 'border-t border-white/10')
   return (
     <div className={`grid ${cols} items-center gap-x-4 text-[13px]`}>
       <span />
       {values && <span className="text-right text-[12px] text-faint">Tu</span>}
       <div className="flex justify-between text-[12px] text-faint">
-        <span>◀ guadagni</span>
-        <span>perdi ▶</span>
+        <span>◀ più veloce tu</span>
+        <span>più veloce {name} ▶</span>
       </div>
       {values && <span className="text-[12px] text-faint">{name}</span>}
-      <span className="text-right text-[12px] text-faint">Differenza</span>
+      <span className="text-right text-[12px] text-faint">Per te</span>
       {rows.map((r) => (
         <div key={r.label} className={`contents ${r.bar ? '' : 'font-semibold'}`}>
           <span className={`py-2.5 ${r.bar ? 'text-muted' : `${line(r)} text-fg`}`}>{r.label}</span>
@@ -162,8 +171,8 @@ function DeltaBars({ rows, name, values = true }: { rows: BarRow[]; name: string
               <LapTime value={r.theirs} />
             </span>
           )}
-          <span className={`py-2.5 text-right ${line(r)}`}>
-            <DeltaText value={r.delta} />
+          <span className={`num py-2.5 text-right ${line(r)}`}>
+            <DeltaWords value={r.delta} />
           </span>
         </div>
       ))}
@@ -172,6 +181,57 @@ function DeltaBars({ rows, name, values = true }: { rows: BarRow[]; name: string
 }
 
 /* ---------- tutti i giri ---------- */
+
+/** La frase principale del confronto medio, in parole semplici. */
+function AverageVerdict({ total, name, common, meFaster, themFaster }: { total: number | null; name: string; common: number; meFaster: number; themFaster: number }) {
+  const head =
+    total === null ? (
+      <>Non ci sono abbastanza settori per una media</>
+    ) : Math.abs(total) < 0.0005 ? (
+      <>In media avete lo stesso passo</>
+    ) : total > 0 ? (
+      <>
+        In media perdi <span className="text-danger/90">{secs(total)}</span> al giro rispetto a {name}
+      </>
+    ) : (
+      <>
+        In media guadagni <span className="t-best">{secs(total)}</span> al giro rispetto a {name}
+      </>
+    )
+  const all = common === 2 ? 'tutti e due' : `tutti e ${common}`
+  const perLap =
+    common < 2
+      ? ''
+      : meFaster === 0 && themFaster > 0
+        ? `Giro per giro ${name} è più veloce in ${themFaster === common ? all : themFaster}.`
+        : themFaster === 0 && meFaster > 0
+          ? `Giro per giro sei più veloce tu in ${meFaster === common ? all : meFaster}.`
+          : `Giro per giro sei più veloce tu in ${meFaster}, ${name} in ${themFaster}.`
+  return (
+    <div>
+      <p className="display text-[24px] font-semibold leading-tight">{head}</p>
+      <p className="mt-2 max-w-[820px] text-[14px] leading-relaxed text-muted">
+        Il confronto usa {common === 1 ? "l'unico giro" : `i ${common} giri`} in cui entrambi avete girato puliti: niente primo giro, niente soste ai box,
+        niente giri molto lenti. {perLap}
+      </p>
+    </div>
+  )
+}
+
+/** Consiglio finale: dove perdi di più e dove vai meglio. */
+function Takeaway({ sectors }: { sectors: (number | null)[] }) {
+  const known = SECTORS.filter((i) => sectors[i] !== null && Math.abs(sectors[i] as number) >= 0.0005)
+  if (!known.length) return null
+  const worst = known.reduce((a, i) => ((sectors[i] as number) > (sectors[a] as number) ? i : a))
+  const best = known.reduce((a, i) => ((sectors[i] as number) < (sectors[a] as number) ? i : a))
+  const w = sectors[worst] as number
+  const b = sectors[best] as number
+  const parts: string[] = []
+  if (w > 0) parts.push(`Perdi di più nel Settore ${worst + 1} (${secs(w)} al giro): è lì che c'è più margine.`)
+  else parts.push('Vai più forte in tutti i settori.')
+  if (b < 0 && w > 0) parts.push(`Il tuo punto forte è il Settore ${best + 1}.`)
+  return <p className="mt-4 rounded-lg bg-white/[0.03] px-4 py-3 text-[13px] text-fg">{parts.join(' ')}</p>
+}
 
 function AllLaps({ ms, me, them, rows, onPickLap }: Props & { rows: DuelRow[]; onPickLap: (num: number) => void }) {
   const isRace = ms.type === 'R'
@@ -201,11 +261,9 @@ function AllLaps({ ms, me, them, rows, onPickLap }: Props & { rows: DuelRow[]; o
           <p className="text-[15px] text-muted">Nessun giro pulito in comune da confrontare: guarda la tabella qui sotto o confronta un giro alla volta.</p>
         ) : (
           <>
-            <p className="max-w-[860px] text-[15px] leading-relaxed">
-              Su {plural(summary.common, 'giro pulito', 'giri puliti')} in comune: più veloce tu in {summary.meFaster}, {them.name} in {summary.themFaster}.{' '}
-              {duelSentence(m, them.name, true)}
-            </p>
-            <div className="mt-5">
+            <AverageVerdict total={m.total} name={name} common={summary.common} meFaster={summary.meFaster} themFaster={summary.themFaster} />
+            <div className="mt-6 text-[13px] font-medium text-muted">Settore per settore, in media su ogni giro</div>
+            <div className="mt-2">
               <DeltaBars
                 name={name}
                 values={false}
@@ -215,7 +273,7 @@ function AllLaps({ ms, me, them, rows, onPickLap }: Props & { rows: DuelRow[]; o
                 ]}
               />
             </div>
-            <p className="mt-3 text-[12px] text-faint">Media delle differenze sui giri puliti di entrambi (niente primo giro, box o giri oltre il 107%).</p>
+            <Takeaway sectors={m.sectors} />
           </>
         )}
       </div>
@@ -230,7 +288,7 @@ function AllLaps({ ms, me, them, rows, onPickLap }: Props & { rows: DuelRow[]; o
                 { key: 'them', label: them.name, color: THEM }
               ]}
               yFormatter={fmtLap}
-              hint="Tempo sul giro. Esclusi i giri oltre il 107% del migliore."
+              hint="Tempi sul giro: più in basso è meglio"
               dots
               height={240}
               yWidth={60}
@@ -243,7 +301,7 @@ function AllLaps({ ms, me, them, rows, onPickLap }: Props & { rows: DuelRow[]; o
                 series={[{ key: 'gap', label: 'Vantaggio', color: SERIES[2] }]}
                 yFormatter={(v) => fmtDelta(v, 1)}
                 valueFormatter={gapText}
-                hint={`Distacco in pista da ${name}: sopra lo zero sei davanti`}
+                hint={`Distacco in pista da ${name} a fine giro: sopra lo zero sei davanti, sotto sei dietro`}
                 dots
                 height={240}
                 yWidth={60}

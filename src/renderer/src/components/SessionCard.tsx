@@ -17,7 +17,8 @@ export function SessionCard({ ms, pb, record = false }: { ms: MySession; pb: num
   const isPb = delta !== null && Math.abs(delta) < 0.0005
   const color = classInfo(ms.carClass).color
   return (
-    <Link to={sessionPath(ms.id)} className="surface surface-hover group flex items-center gap-5 p-4 pr-5">
+    <Link to={sessionPath(ms.id)} className="surface surface-hover group relative flex items-center gap-5 p-4 pr-5">
+      <span className="absolute inset-y-4 left-0 w-[3px] rounded-r-full" style={{ background: color }} aria-hidden="true" />
       <div className="grid h-[72px] w-[84px] shrink-0 place-items-center rounded-xl bg-black/20">
         <TrackMap {...mapOf(ms)} size={64} weight={2} draw={false} color="var(--color-muted)" className="transition-[filter] group-hover:brightness-150" />
       </div>
@@ -32,7 +33,7 @@ export function SessionCard({ ms, pb, record = false }: { ms: MySession; pb: num
         <div className="mt-1 flex items-center gap-2 text-[12px] text-muted">
           <NumberPanel number={ms.me.carNumber} carClass={ms.carClass} size="sm" />
           <span className="truncate">{ms.car}</span>
-          <span className="h-1 w-1 shrink-0 rounded-full" style={{ background: color }} />
+          <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: color }} />
           <span className="shrink-0">{classInfo(ms.carClass).label}</span>
         </div>
       </div>

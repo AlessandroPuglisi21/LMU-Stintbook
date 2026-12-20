@@ -29,13 +29,27 @@ const normalize = (s: string): string =>
 
 const cache = new Map<string, TrackLayoutMap | null>()
 
+const venueOf = (venue: string, course: string): VenueMap | undefined => {
+  const text = normalize(`${course} ${venue}`)
+  return venues.find((x) => x.keys.some((k) => text.includes(k)))
+}
+
+/** Id del circuito (es. "monza") per una pista dei risultati; null se non è tra quelli noti. */
+export function venueIdOf(venue: string, course: string): string | null {
+  return venueOf(venue, course)?.id ?? null
+}
+
+/** Variante principale di un circuito (la prima: quella usata nel WEC o nell'ELMS). */
+export function mainLayout(id: string): TrackLayoutMap | null {
+  return venues.find((v) => v.id === id)?.layouts[0] ?? null
+}
+
 /** Mappa per una pista dei risultati; null se il circuito non è tra quelli noti. */
 export function trackMap(venue: string, course: string, lengthM: number): TrackLayoutMap | null {
   const key = `${venue}|${course}|${Math.round(lengthM)}`
   const hit = cache.get(key)
   if (hit !== undefined) return hit
-  const text = normalize(`${course} ${venue}`)
-  const v = venues.find((x) => x.keys.some((k) => text.includes(k)))
+  const v = venueOf(venue, course)
   let best: TrackLayoutMap | null = null
   if (v && v.layouts.length) {
     best = v.layouts.reduce((a, l) => (Math.abs(l.length - lengthM) < Math.abs(a.length - lengthM) ? l : a))

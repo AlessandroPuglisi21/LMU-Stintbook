@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router'
-import { motion } from 'motion/react'
 import { ArrowUpRight } from 'lucide-react'
 import { useData } from '../store/data'
 import { useUi } from '../store/ui'
@@ -9,7 +8,7 @@ import { carSummaries, mapOf } from '../lib/catalog'
 import { recentRecords, sectorColor, sectorOf, SECTORS, totals, trackSummaries, type MySession } from '../lib/stats'
 import { myPlacing } from '../lib/field'
 import { classInfo } from '../lib/classes'
-import { fmtDate, fmtDelta, fmtLap, fmtRelative, plural, SESSION_TYPE_LABEL } from '../lib/format'
+import { fmtDelta, fmtLap, fmtRelative, plural, SESSION_TYPE_LABEL } from '../lib/format'
 import { carPath, sessionPath, trackPath } from '../lib/routes'
 import { Page } from '../components/Page'
 import { Section } from '../components/Section'
@@ -19,6 +18,7 @@ import { NumberPanel } from '../components/NumberPanel'
 import { SessionCard } from '../components/SessionCard'
 import { CountUp, Glow, Stagger, StaggerItem } from '../components/Motion'
 import { EmptyState } from '../components/EmptyState'
+import { ClassLegend } from '../components/Badges'
 
 const DAY = 86400000
 
@@ -120,7 +120,6 @@ export default function Home() {
       prev: totals(prev),
       recLast: records.filter((r) => r.session.date >= now - 30 * DAY).length,
       recPrev: records.filter((r) => r.session.date < now - 30 * DAY && r.session.date >= now - 60 * DAY).length,
-      records: records.slice(0, 6),
       recordIds,
       recent: [...mine].reverse().slice(0, 7),
       cars: carSummaries(mine).slice(0, 4),
@@ -160,6 +159,7 @@ export default function Home() {
 
       <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-10">
         <Section title="Sessioni recenti" aside={<Link to="/sessioni" className="link">Tutte le sessioni</Link>}>
+          <ClassLegend className="mb-4" />
           <Stagger className="flex flex-col gap-2.5">
             {data.recent.slice(0, 6).map((ms) => (
               <StaggerItem key={ms.id}>
@@ -170,30 +170,6 @@ export default function Home() {
         </Section>
 
         <div className="flex flex-col gap-10">
-          <Section title="Record battuti">
-            {data.records.length === 0 ? (
-              <p className="text-[13px] text-muted">Ancora nessun record migliorato.</p>
-            ) : (
-              <div className="surface p-2">
-                {data.records.map((r, i) => (
-                  <Link key={r.session.id} to={sessionPath(r.session.id)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-white/[0.04]">
-                    <motion.span className="h-2 w-2 shrink-0 rounded-full bg-pb" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.2 + i * 0.06 }} />
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13px] font-medium">{r.session.track}</div>
-                      <div className="truncate text-[12px] text-faint">
-                        {r.session.car}, {fmtDate(r.session.date)}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="num text-[13px] font-semibold text-pb">{fmtLap(r.time)}</div>
-                      <div className="num text-[12px] text-best">{fmtDelta(-r.improvement)}</div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </Section>
-
           <Section title="Le tue auto" aside={<Link to="/garage" className="link">Garage</Link>}>
             <div className="grid grid-cols-2 gap-2.5">
               {data.cars.map((c) => (

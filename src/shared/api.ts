@@ -27,6 +27,21 @@ export interface FolderChangeEvent {
 
 export type LogLevel = 'info' | 'warn' | 'error'
 
+/** App id di Steam di LMU e dei suoi DLC (pacchetti e pass), per riconoscere quelli posseduti. */
+export const LMU_APP_ID = 2399420
+export const LMU_DLC_APP_IDS: readonly number[] = [
+  2973290, 3151390, 3260810, 3260820, 3511300, 2997280, // 2024 Pack 1-5 e 2024 Season Pass
+  3954000, 3954010, 3954020, 3948300, // ELMS Pack 1-3 e ELMS Season Pass
+  4694190, 4694200, 4694210, 4906890 // US Track Pack 1-3 e US Track Pass
+]
+
+export interface OwnedDlc {
+  /** false se Steam non si trova o non ha informazioni su LMU: lo stato dei DLC resta sconosciuto. */
+  detected: boolean
+  /** App id dei DLC di LMU posseduti (solo quelli dell'elenco LMU_DLC_APP_IDS). */
+  owned: number[]
+}
+
 export interface LmuApi {
   listResultFiles(): Promise<ResultFileInfo[]>
   readResultFile(name: string): Promise<string>
@@ -35,6 +50,8 @@ export interface LmuApi {
   pickFolder(): Promise<string | null>
   /** Registra un callback per i cambiamenti nella cartella. Ritorna la funzione per annullarlo. */
   onFolderChanged(cb: (event: FolderChangeEvent) => void): () => void
+  /** DLC di LMU posseduti, letti in sola lettura dalla configurazione locale di Steam. */
+  getOwnedDlc(): Promise<OwnedDlc>
   /** Scrive una riga nel log del processo main. */
   log(level: LogLevel, message: string): void
 }
@@ -46,6 +63,7 @@ export const IPC = {
   setSettings: 'lmu:set-settings',
   pickFolder: 'lmu:pick-folder',
   folderChanged: 'lmu:folder-changed',
+  getOwnedDlc: 'lmu:get-owned-dlc',
   log: 'lmu:log'
 } as const
 

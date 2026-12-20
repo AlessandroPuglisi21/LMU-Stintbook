@@ -26,11 +26,11 @@ In alto ci sono cinque voci: **Panoramica**, **Sessioni**, **Garage**, **Piste**
 
 | Pagina | Cosa mostra |
 |---|---|
-| **Panoramica** | L'ultima sessione in grande con la mappa della pista, i numeri degli ultimi 30 giorni confrontati con i 30 precedenti, le sessioni recenti, i record battuti, le tue auto e le piste più guidate |
+| **Panoramica** | L'ultima sessione in grande con la mappa della pista, i numeri degli ultimi 30 giorni confrontati con i 30 precedenti, le sessioni recenti con la legenda dei colori delle classi, le tue auto e le piste più guidate |
 | **Sessioni** | Tutte le sessioni con mappa, posizione in classe, tipo e periodo; ordinamento per colonna; divise in pagine grandi quanto la finestra |
 | **Dettaglio sessione** | Puoi dare un **titolo** alla sessione o **nasconderla** (non conta più nei record e nelle statistiche; il file resta nella cartella e si ripristina quando vuoi). Giro migliore e settori, giro ideale, passo, costanza, risultato e mappa; schede **Riepilogo** (condizioni, limiti della pista, grafico a scelta), **Classifica** (tutti i piloti: clic su uno per confrontarti) e **Giri** |
 | **Garage** | Le auto guidate, raggruppate per classe, con numero di gara, sessioni, km, ore e piste. Ogni auto ha la sua pagina con il record su ogni pista e le sessioni recenti |
-| **Piste** | Le piste con la mappa del tracciato e il record. Nella pagina di una pista scegli l'auto e trovi il record con i settori, e le schede **Andamento** (giro migliore nel tempo, dove migliorare, passo e costanza), **Le tue sessioni** e **Tra i piloti incontrati** |
+| **Piste** | Le piste con la mappa del tracciato e il record, poi tutte le altre piste di LMU con il DLC che le contiene e il lucchetto su quelle dei DLC che non hai (letti dalla configurazione locale di Steam, in sola lettura). Nella pagina di una pista scegli l'auto e trovi il record con i settori, e le schede **Andamento** (giro migliore nel tempo, dove migliorare, passo e costanza), **Le tue sessioni** e **Tra i piloti incontrati** |
 | **Piloti** | I piloti incontrati online, ognuno col suo casco colorato: in quante gare hai chiuso davanti, chi va più forte sul giro, distacco tipico. Nella pagina di un pilota prima **i suoi tempi** della sessione scelta (giro migliore, passo, tabella dei giri), poi il **confronto con te**: testa a testa, tutti i giri (media per settore, grafici, distacco in pista in gara, tabella giro per giro) oppure un giro alla volta, scegliendo i due giri da confrontare settore per settore |
 | **Impostazioni** | Cartella dei risultati, nome del pilota, sessioni nascoste (da ripristinare), file ignorati |
 

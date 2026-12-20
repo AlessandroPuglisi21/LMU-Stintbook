@@ -14,6 +14,7 @@ const api: LmuApi = {
       ipcRenderer.removeListener(IPC.folderChanged, listener)
     }
   },
+  getOwnedDlc: () => ipcRenderer.invoke(IPC.getOwnedDlc),
   log: (level: LogLevel, message: string) => ipcRenderer.send(IPC.log, level, message)
 }
 
