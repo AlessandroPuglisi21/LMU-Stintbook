@@ -25,7 +25,7 @@ export function PositionChart({ rows, fieldSize }: { rows: PositionRow[]; fieldS
             return <TipBox title={`Giro ${r.num}`} rows={[{ label: 'Posizione', value: r.position ? `P${r.position}` : '—' }]} />
           }}
         />
-        <Line type="stepAfter" dataKey="position" stroke={C.accent} strokeWidth={2} dot={{ r: 3, fill: C.accent, stroke: C.surface, strokeWidth: 1.5 }}
+        <Line type="stepAfter" dataKey="position" stroke={C.accent} strokeWidth={2} dot={rows.length > 60 ? false : { r: 3, fill: C.accent, stroke: C.surface, strokeWidth: 1.5 }}
           activeDot={{ r: 5, stroke: C.surface, strokeWidth: 2 }} animationDuration={700} connectNulls />
       </LineChart>
     </ChartBox>

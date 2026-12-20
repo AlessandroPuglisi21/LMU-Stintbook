@@ -33,11 +33,12 @@ import { NumberPanel } from '../components/NumberPanel'
 import { Glow } from '../components/Motion'
 import { Tabs } from '../components/Tabs'
 import { Button } from '../components/Button'
+import { Pager, slicePage, usePage, useRowsPerPage } from '../components/Pager'
 import { mapOf } from '../lib/catalog'
 import { classInfo } from '../lib/classes'
 import { carPath } from '../lib/routes'
 import { LapTimesChart, type LapPoint } from '../charts/LapTimesChart'
-import { SectorDeltaChart, type SectorRow } from '../charts/SectorDeltaChart'
+import { SectorDeltaChart, type SectorRow, type SectorSummary } from '../charts/SectorDeltaChart'
 import { MultiLineChart, type MultiRow } from '../charts/MultiLineChart'
 import { PositionChart } from '../charts/PositionChart'
 import { SERIES } from '../charts/common'
@@ -201,6 +202,55 @@ function Facts({ ms }: { ms: MySession }) {
 
 type ChartKind = 'times' | 'sectors' | 'tyres' | 'fuel' | 'position'
 
+/** Oltre questi giri il grafico dei settori raggruppa i giri in blocchi (gare di durata). */
+const MAX_SECTOR_BARS = 40
+const BLOCK_LAPS = 10
+
+/**
+ * Sessioni lunghe: i giri divisi in stint (una sosta ai box chiude uno stint) e ogni stint in blocchi
+ * di circa 10 giri. Per ogni blocco il tempo medio di ogni settore sui giri puliti.
+ */
+function sectorBlocks(ms: MySession): { rows: SectorRow[]; summary: [SectorSummary, SectorSummary, SectorSummary] } {
+  const cleanSet = new Set(ms.cleanLaps.map((l) => l.num))
+  const stints: Lap[][] = [[]]
+  for (const lap of ms.laps) {
+    stints[stints.length - 1].push(lap)
+    if (lap.pitIn) stints.push([])
+  }
+  const mean = (v: number[]): number | null => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null)
+  const rows: SectorRow[] = []
+  stints
+    .filter((st) => st.length > 0)
+    .forEach((stint, si) => {
+      const parts = Math.max(1, Math.round(stint.length / BLOCK_LAPS))
+      const size = Math.ceil(stint.length / parts)
+      for (let k = 0; k < stint.length; k += size) {
+        const block = stint.slice(k, k + size)
+        const clean = block.filter((l) => cleanSet.has(l.num))
+        const t = SECTORS.map((i) => mean(clean.map((l) => sectorOf(l, i)).filter((v): v is number => v !== null))) as SectorRow['t']
+        const first = block[0].num
+        const last = block[block.length - 1].num
+        rows.push({
+          x: first,
+          title: first === last ? `Giro ${first}` : `Giri ${first}-${last}`,
+          t,
+          d: SECTORS.map((i) => (t[i] !== null && ms.bestSectors[i] !== null ? (t[i] as number) - (ms.bestSectors[i] as number) : null)) as SectorRow['d'],
+          note: `Stint ${si + 1}, ${plural(clean.length, 'giro pulito', 'giri puliti')} su ${block.length}`
+        })
+      }
+    })
+  const summary = SECTORS.map((i) => {
+    let bestLap: Lap | null = null
+    for (const lap of ms.validLaps) {
+      const v = sectorOf(lap, i)
+      if (v !== null && (bestLap === null || v < (sectorOf(bestLap, i) as number))) bestLap = lap
+    }
+    const losses = ms.cleanLaps.map((l) => sectorOf(l, i)).filter((v): v is number => v !== null && ms.bestSectors[i] !== null).map((v) => v - (ms.bestSectors[i] as number))
+    return { best: bestLap ? sectorOf(bestLap, i) : null, where: bestLap ? `giro ${bestLap.num}` : '', avg: mean(losses) }
+  }) as [SectorSummary, SectorSummary, SectorSummary]
+  return { rows, summary }
+}
+
 function Charts({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined }) {
   const [kind, setKind] = useState<ChartKind>('times')
   const isRace = ms.type === 'R'
@@ -228,6 +278,7 @@ function Charts({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined 
     })
     const cleanNums = new Set(ms.cleanLaps.map((l) => l.num))
     const sectorScale = sectors.filter((r) => cleanNums.has(r.x)).flatMap((r) => r.d.filter((v): v is number => v !== null))
+    const blocks = sectors.length > MAX_SECTOR_BARS ? sectorBlocks(ms) : null
     const wear: MultiRow[] = ms.laps
       .filter((l) => l.wear)
       .map((l) => ({
@@ -241,7 +292,7 @@ function Charts({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined 
     const fuel: MultiRow[] = ms.laps
       .filter((l) => l.fuel !== null || l.ve !== null)
       .map((l) => ({ x: l.num, title: `Giro ${l.num}`, fuel: l.fuel !== null ? l.fuel * 100 : null, ve: l.ve !== null ? l.ve * 100 : null }))
-    return { laps, sectors, sectorScale, wear, fuel, hasVe: fuel.some((r) => r.ve !== null) }
+    return { laps, sectors, sectorScale, blocks, wear, fuel, hasVe: fuel.some((r) => r.ve !== null) }
   }, [ms, combo])
 
   const options: Array<{ value: ChartKind; label: string }> = [
@@ -272,7 +323,17 @@ function Charts({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined 
           ))}
         {kind === 'sectors' &&
           (data.sectors.length > 0 ? (
-            <SectorDeltaChart rows={data.sectors} scaleValues={data.sectorScale} refLabel="tuo miglior settore della sessione" />
+            data.blocks ? (
+              <SectorDeltaChart
+                rows={data.blocks.rows}
+                summary={data.blocks.summary}
+                unit="blocco"
+                refLabel="tuo miglior settore della sessione"
+                xFormatter={(x) => `G${x}`}
+              />
+            ) : (
+              <SectorDeltaChart rows={data.sectors} scaleValues={data.sectorScale} refLabel="tuo miglior settore della sessione" />
+            )
           ) : (
             <EmptyState title="Nessun settore cronometrato" />
           ))}
@@ -314,6 +375,9 @@ function Charts({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined 
 
 /* ---------- tabella dei giri ---------- */
 
+/** Oltre questi giri la tabella dei giri si divide in pagine. */
+const LAP_TABLE_MAX = 40
+
 function LapTable({ ms, combo }: { ms: MySession; combo: ComboRecords | undefined }) {
   const isRace = ms.type === 'R'
   const strikesByLap = new Map<number, TrackLimitEvent[]>()
@@ -323,6 +387,14 @@ function LapTable({ ms, combo }: { ms: MySession; combo: ComboRecords | undefine
   const hasFuel = ms.laps.some((l) => usedOrNull(l.fuelUsed) !== null)
   const hasVe = ms.laps.some((l) => usedOrNull(l.veUsed) !== null)
   const hasWear = ms.laps.some((l) => avgWear(l) !== null)
+
+  // Gare di durata (centinaia di giri): la tabella si divide in pagine; le sessioni brevi restano intere.
+  const tableRef = useRef<HTMLDivElement>(null)
+  const paged = ms.laps.length > LAP_TABLE_MAX
+  const pageSize = Math.max(25, useRowsPerPage(tableRef, 40, 10, true))
+  const [pageParam, setPage] = usePage()
+  const indexed = ms.laps.map((lap, idx) => ({ lap, idx }))
+  const { items, page } = paged ? slicePage(indexed, pageParam, pageSize) : { items: indexed, page: 1 }
 
   return (
     <Section
@@ -335,7 +407,7 @@ function LapTable({ ms, combo }: { ms: MySession; combo: ComboRecords | undefine
         </span>
       }
     >
-      <div className="-mx-3">
+      <div ref={tableRef} className="-mx-3">
         <table className="sheet">
           <thead>
             <tr>
@@ -358,7 +430,7 @@ function LapTable({ ms, combo }: { ms: MySession; combo: ComboRecords | undefine
             </tr>
           </thead>
           <tbody>
-            {ms.laps.map((lap, idx) => {
+            {items.map(({ lap, idx }) => {
               const prev = idx > 0 ? ms.laps[idx - 1] : null
               const clean = isCleanLap(lap, ms.bestTime)
               const tc = lapTimeColor(lap, prev, ms, combo)
@@ -394,6 +466,11 @@ function LapTable({ ms, combo }: { ms: MySession; combo: ComboRecords | undefine
             })}
           </tbody>
         </table>
+        {paged && (
+          <div className="px-3">
+            <Pager page={page} pageSize={pageSize} total={ms.laps.length} onPage={setPage} noun={['giro', 'giri']} />
+          </div>
+        )}
       </div>
     </Section>
   )

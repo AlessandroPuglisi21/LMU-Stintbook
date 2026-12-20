@@ -20,16 +20,23 @@ interface DotProps {
   cx?: number
   cy?: number
   payload?: Row
+  /** Tanti giri (gare di durata): pallini piccoli, altrimenti si coprono a vicenda. */
+  dense?: boolean
 }
 
-function LapDot({ cx, cy, payload }: DotProps) {
+/** Oltre questi giri i pallini diventano piccoli. */
+const DENSE_LAPS = 60
+
+function LapDot({ cx, cy, payload, dense = false }: DotProps) {
   if (cx == null || cy == null || !payload || payload.plot == null) return null
   if (payload.over) {
-    return <path d={`M${cx - 5},${cy + 4} L${cx},${cy - 4} L${cx + 5},${cy + 4} Z`} fill="none" stroke={C.muted} strokeWidth={1.5} />
+    const w = dense ? 3 : 5
+    return <path d={`M${cx - w},${cy + w - 1} L${cx},${cy - w + 1} L${cx + w},${cy + w - 1} Z`} fill="none" stroke={C.muted} strokeWidth={dense ? 1 : 1.5} />
   }
   const fill = payload.color === 'pb' ? C.pb : payload.color === 'best' ? C.best : payload.clean ? C.accent : C.surface
   const stroke = payload.clean || payload.color !== 'none' ? C.surface : C.muted
-  return <circle cx={cx} cy={cy} r={payload.color !== 'none' ? 5.5 : 4} fill={fill} stroke={stroke} strokeWidth={2} />
+  const r = payload.color !== 'none' ? (dense ? 4 : 5.5) : dense ? 2 : 4
+  return <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={dense ? 1 : 2} />
 }
 
 /** Tempo per giro, con la linea del record personale. I giri molto lenti vanno fuori scala (triangolo in alto). */
@@ -81,7 +88,7 @@ export function LapTimesChart({ laps, pb, sessionBest }: { laps: LapPoint[]; pb:
               )
             }}
           />
-          <Line type="linear" dataKey="plot" stroke={C.accent} strokeOpacity={0.35} strokeWidth={2} dot={<LapDot />}
+          <Line type="linear" dataKey="plot" stroke={C.accent} strokeOpacity={0.35} strokeWidth={laps.length > DENSE_LAPS ? 1.25 : 2} dot={<LapDot dense={laps.length > DENSE_LAPS} />}
             activeDot={{ r: 6, fill: C.accent, stroke: C.surface, strokeWidth: 2 }} connectNulls={false} animationDuration={700} />
         </LineChart>
       </ChartBox>

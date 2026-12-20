@@ -289,7 +289,7 @@ function AllLaps({ ms, me, them, rows, onPickLap }: Props & { rows: DuelRow[]; o
               ]}
               yFormatter={fmtLap}
               hint="Tempi sul giro: più in basso è meglio"
-              dots
+              dots={chart.laps.length <= 60}
               height={240}
               yWidth={60}
             />
@@ -302,7 +302,7 @@ function AllLaps({ ms, me, them, rows, onPickLap }: Props & { rows: DuelRow[]; o
                 yFormatter={(v) => fmtDelta(v, 1)}
                 valueFormatter={gapText}
                 hint={`Distacco in pista da ${name} a fine giro: sopra lo zero sei davanti, sotto sei dietro`}
-                dots
+                dots={chart.gaps.length <= 60}
                 height={240}
                 yWidth={60}
               />
