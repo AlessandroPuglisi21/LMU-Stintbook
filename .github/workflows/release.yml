@@ -17,7 +17,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          # Stessa versione di Node (e di npm) usata in sviluppo: un npm più recente pretende nel lock
+          # dipendenze opzionali che quello locale non scrive, e "npm ci" si fermerebbe.
+          node-version: 24.13.1
           cache: npm
       - run: npm ci
       - run: npm run typecheck
