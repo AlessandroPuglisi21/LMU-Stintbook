@@ -1,5 +1,5 @@
 import { useReplaceParams } from '../lib/nav'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useData } from '../store/data'
 import {
@@ -20,6 +20,7 @@ import { fmtDate, fmtDateShort, fmtDelta, fmtLength, SESSION_TYPE_LABEL, session
 import { sessionPath, fromHere } from '../lib/routes'
 import { Page } from '../components/Page'
 import { Panel, Section } from '../components/Section'
+import { Pager, slicePage, usePage } from '../components/Pager'
 import { CarPicker, ALL_CARS, CLASS_PREFIX } from '../components/CarPicker'
 import { venueIdOf } from '../lib/trackmaps'
 import { dlcName, lmuTrack } from '../lib/lmu'
@@ -139,6 +140,9 @@ function Progress({ combo }: { combo: ComboRecords }) {
 type TabKey = 'andamento' | 'sessioni' | 'piloti'
 const TAB_KEYS: TabKey[] = ['andamento', 'sessioni', 'piloti']
 
+/** Sessioni per pagina nella scheda "Le tue sessioni". */
+const BOARD_PAGE = 20
+
 export default function TrackDetail() {
   const { track: trackParam = '' } = useParams()
   const track = decodeURIComponent(trackParam)
@@ -169,6 +173,15 @@ export default function TrackDetail() {
     [onTrack, selectedCar, selectedClass]
   )
   const board = useMemo(() => leaderboard(filtered), [filtered])
+  // "Le tue sessioni": 20 per pagina; cambiando auto o classe si riparte dalla prima.
+  const [pageParam, setPage] = usePage()
+  const { items: boardPage, page } = slicePage(board, pageParam, BOARD_PAGE)
+  const lastSelection = useRef(selection)
+  useEffect(() => {
+    if (lastSelection.current === selection) return
+    lastSelection.current = selection
+    setPage(1)
+  }, [selection, setPage])
   const sectors = useMemo(() => bestSectorsOf(filtered), [filtered])
   const ideal = idealOf(sectors)
   const pace = useMemo(() => bestRacePace(filtered), [filtered])
@@ -287,7 +300,9 @@ export default function TrackDetail() {
                     </tr>
                   </thead>
                   <tbody>
-                    {board.map((r, idx) => (
+                    {boardPage.map((r, i) => {
+                      const idx = (page - 1) * BOARD_PAGE + i
+                      return (
                       <tr
                         key={r.session.id}
                         tabIndex={0}
@@ -320,9 +335,15 @@ export default function TrackDetail() {
                         </td>
                         <td className="text-right text-muted">{fmtDate(r.session.date)}</td>
                       </tr>
-                    ))}
+                      )
+                    })}
                   </tbody>
                 </table>
+                {board.length > BOARD_PAGE && (
+                  <div className="px-3">
+                    <Pager page={page} pageSize={BOARD_PAGE} total={board.length} onPage={setPage} noun={['sessione', 'sessioni']} />
+                  </div>
+                )}
               </div>
             </Section>
           )}
