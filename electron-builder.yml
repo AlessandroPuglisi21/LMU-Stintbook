@@ -33,5 +33,5 @@ nsis:
 publish:
   provider: github
   owner: AlessandroPuglisi21
-  repo: lmu-stintbook
+  repo: LMU-Stintbook
   releaseType: draft

@@ -84,6 +84,16 @@ Electron with electron-vite, React 19 and TypeScript, Tailwind CSS 4, Recharts, 
 
 The renderer runs with `contextIsolation`, `sandbox` and no Node integration. It talks to the main process only through a small preload API (`window.lmu`), and XML parsing happens in the renderer with `DOMParser`.
 
+## Code signing policy
+
+Windows releases are built from this repository's source code by GitHub Actions ([release.yml](.github/workflows/release.yml)); nothing is built or uploaded by hand.
+
+- Code signing: free code signing for open-source projects by SignPath Foundation has been requested. Until it is granted, releases are not signed.
+- Committers and reviewers: [AlessandroPuglisi21](https://github.com/AlessandroPuglisi21)
+- Approvers: [AlessandroPuglisi21](https://github.com/AlessandroPuglisi21)
+
+Privacy: this program does not transfer any information to other networked systems, except the update check against this repository's GitHub releases, which can be turned off in Settings.
+
 ## License
 
 Code released under the [MIT License](LICENSE). Track outlines © OpenStreetMap contributors, available under the ODbL.
