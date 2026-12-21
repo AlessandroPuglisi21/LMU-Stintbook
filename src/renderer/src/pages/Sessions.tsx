@@ -144,7 +144,7 @@ export default function Sessions() {
             Prova ad allargare il periodo, a togliere un filtro o a cambiare classe, auto o pista in alto.
           </EmptyState>
         ) : (
-          <div ref={tableRef} className="-mx-3">
+          <div ref={tableRef} data-tour="sessions" className="-mx-3">
             <table className="sheet sheet-lg">
               <thead>
                 <tr>

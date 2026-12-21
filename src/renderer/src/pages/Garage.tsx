@@ -90,7 +90,7 @@ export default function Garage() {
                 {plural(list.length, 'auto', 'auto')}, {Math.round(list.reduce((a, c) => a + c.km, 0)).toLocaleString('it-IT')} km
               </span>
             </header>
-            <Stagger className="grid grid-cols-3 gap-4">
+            <Stagger tour="garage" className="grid grid-cols-3 gap-4">
               {list.map((c) => (
                 <StaggerItem key={c.car}>
                   <CarCard c={c} selected={ctx.car === c.car} />

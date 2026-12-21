@@ -39,9 +39,9 @@ export function Glow({ color, className = '' }: { color: string | null; classNam
 }
 
 /** Comparsa in sequenza per elenchi e griglie: leggera, una volta sola. */
-export function Stagger({ children, className = '', delay = 0.035 }: { children: ReactNode; className?: string; delay?: number }) {
+export function Stagger({ children, className = '', delay = 0.035, tour }: { children: ReactNode; className?: string; delay?: number; tour?: string }) {
   return (
-    <motion.div className={className} initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: delay } } }}>
+    <motion.div data-tour={tour} className={className} initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: delay } } }}>
       {children}
     </motion.div>
   )

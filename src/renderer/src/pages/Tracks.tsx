@@ -82,7 +82,7 @@ export default function Tracks() {
       {tracks.length === 0 ? (
         <EmptyState title="Nessuna pista con questa scelta">Cambia o azzera la classe o l'auto in alto.</EmptyState>
       ) : (
-        <Stagger className="grid grid-cols-3 gap-4">
+        <Stagger tour="tracks" className="grid grid-cols-3 gap-4">
           {tracks.map((t) => {
             const len = t.sessions[0].session.trackLength
             const selected = ctx.track === t.track

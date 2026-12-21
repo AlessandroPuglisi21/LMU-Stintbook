@@ -7,42 +7,55 @@ import { useUi } from '../store/ui'
 import { Button } from './Button'
 
 interface TourStep {
-  /** Valore di data-tour dell'elemento da mettere in luce. */
+  /** Pagina da aprire per questo passaggio; senza, si resta dove si è. */
+  route?: string
+  /** Valore di data-tour dell'elemento da mettere in luce (il primo nella pagina). */
   target: string
+  /** Altezza massima del riquadro: di una tabella o di una griglia lunga basta l'inizio. */
+  maxHeight?: number
   title: string
   text: string
 }
 
 export const TOUR_STEPS: TourStep[] = [
   {
+    route: '/',
     target: 'last-session',
-    title: 'La tua ultima sessione',
-    text: 'Ogni sessione che finisci in LMU compare qui da sola. Cliccala per vedere giri, settori, passo e classifica.'
+    title: 'Panoramica',
+    text: "Come stai andando: l'ultima sessione, gli ultimi 30 giorni e i record battuti. Clicca una sessione per aprirla."
   },
   {
-    target: 'nav',
-    title: 'Le sezioni',
-    text: 'Sessioni le elenca tutte. Garage e Piste raccolgono i record per auto e per circuito. In Piloti trovi chi hai incontrato online, con il confronto dei tempi.'
+    route: '/sessioni',
+    target: 'sessions',
+    maxHeight: 300,
+    title: 'Sessioni',
+    text: "Tutte le prove, qualifiche e gare, dalla più recente. Aprendone una trovi classifica, giri e settori, e l'immagine della classifica da condividere."
+  },
+  {
+    route: '/garage',
+    target: 'garage',
+    maxHeight: 300,
+    title: 'Garage',
+    text: "Le auto che hai guidato, divise per classe. Aprine una per i tuoi record con quell'auto su ogni pista."
+  },
+  {
+    route: '/piste',
+    target: 'tracks',
+    maxHeight: 372,
+    title: 'Piste',
+    text: 'I circuiti che hai guidato. Aprine uno per record, progressi nel tempo e dove puoi migliorare settore per settore.'
+  },
+  {
+    route: '/piloti',
+    target: 'drivers',
+    maxHeight: 300,
+    title: 'Piloti',
+    text: 'Chi hai incontrato online. Aprine uno per confrontare i vostri tempi giro per giro.'
   },
   {
     target: 'context',
-    title: 'Cosa stai guardando',
-    text: "Scegli una classe, un'auto o una pista: il filtro vale in tutte le sezioni finché non lo azzeri."
-  },
-  {
-    target: 'search',
-    title: 'Ricerca rapida',
-    text: "Scrivi il nome di una pista, di un'auto o di un pilota per arrivarci subito. Da qualsiasi pagina si apre anche con Ctrl+K."
-  },
-  {
-    target: 'refresh',
-    title: 'Sempre aggiornata',
-    text: "Quando LMU salva una sessione nuova l'app la carica da sola. Con questo pulsante rileggi subito la cartella."
-  },
-  {
-    target: 'settings',
-    title: 'Impostazioni',
-    text: 'Qui cambi la cartella dei risultati, ripristini le sessioni nascoste e gestisci gli aggiornamenti. Da qui puoi anche rivedere questo tour.'
+    title: 'Filtra e cerca',
+    text: "Scegli una classe, un'auto o una pista e tutte le sezioni mostrano solo quello. Per arrivare subito a qualcosa c'è la ricerca in alto (Ctrl+K). Il tour si rivede da Impostazioni."
   }
 ]
 
@@ -58,57 +71,69 @@ interface Box {
   height: number
 }
 
-/** Posizione dell'elemento del passo, seguita a ogni fotogramma (la pagina può ancora muoversi). Null se non c'è. */
-function useTargetBox(target: string | null): Box | null | undefined {
-  const [box, setBox] = useState<Box | null | undefined>(undefined)
+/**
+ * Posizione dell'elemento del passo, seguita a ogni fotogramma (la pagina può ancora muoversi).
+ * `target` dice a quale passo si riferisce: finché non coincide, il riquadro resta dov'era.
+ * `box` è null se l'elemento non c'è (per esempio nessun pilota incontrato).
+ */
+function useTargetBox(target: string | null): { target: string | null; box: Box | null } {
+  const [state, setState] = useState<{ target: string | null; box: Box | null }>({ target: null, box: null })
   useEffect(() => {
-    setBox(undefined)
-    if (!target) return
+    if (!target) {
+      // Tour chiuso: la prossima volta si riparte senza posizioni vecchie.
+      setState({ target: null, box: null })
+      return
+    }
     let frame = 0
     let last = ''
-    const started = performance.now()
     let scrolled = false
+    const started = performance.now()
     const tick = (): void => {
-      const el = document.querySelector<HTMLElement>(`[data-tour="${target}"]`)
+      // La pagina precedente esce in 180 ms: si aspetta un attimo prima di cercare.
+      const el = performance.now() - started > 120 ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null
       if (el) {
+        let r = el.getBoundingClientRect()
+        // Si scorre solo se l'elemento è fuori vista: una griglia più alta della finestra resta com'è.
         if (!scrolled) {
-          el.scrollIntoView({ block: 'nearest' })
           scrolled = true
+          if (r.top > window.innerHeight - 160 || r.bottom < 80) {
+            el.scrollIntoView({ block: 'start' })
+            r = el.getBoundingClientRect()
+          }
         }
-        const r = el.getBoundingClientRect()
         const key = `${r.top}|${r.left}|${r.width}|${r.height}`
         if (key !== last) {
           last = key
-          setBox({ top: r.top, left: r.left, width: r.width, height: r.height })
+          setState({ target, box: { top: r.top, left: r.left, width: r.width, height: r.height } })
         }
-      } else if (performance.now() - started > 700 && last !== 'none') {
-        // L'elemento non c'è (per esempio nessuna sessione): il passo si mostra al centro.
+      } else if (performance.now() - started > 900 && last !== 'none') {
         last = 'none'
-        setBox(null)
+        setState({ target, box: null })
       }
       frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
   }, [target])
-  return box
+  return state
 }
 
-/** Tour guidato: oscura la finestra tranne l'elemento spiegato, con una scheda accanto. */
+/** Tour guidato tra le sezioni: oscura la finestra tranne l'elemento spiegato, con una scheda accanto. */
 export function Tour() {
   const step = useUi((s) => s.tourStep)
   const setStep = useUi((s) => s.setTourStep)
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const current = step === null ? null : TOUR_STEPS[step]
-  const box = useTargetBox(current?.target ?? null)
+  const found = useTargetBox(current?.target ?? null)
+  const ready = !!current && found.target === current.target
   const cardRef = useRef<HTMLDivElement>(null)
-  const [cardH, setCardH] = useState(190)
+  const [cardH, setCardH] = useState(200)
   const [view, setView] = useState({ w: window.innerWidth, h: window.innerHeight })
 
-  // Il tour parte sempre dalla Panoramica, dove ci sono tutti gli elementi spiegati.
+  // Ogni passaggio apre la sua sezione.
   useEffect(() => {
-    if (step === 0 && pathname !== '/') navigate('/')
+    if (current?.route && pathname !== current.route) navigate(current.route)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
@@ -120,7 +145,7 @@ export function Tour() {
 
   useLayoutEffect(() => {
     if (cardRef.current) setCardH(cardRef.current.offsetHeight)
-  }, [step, box === null])
+  }, [step, ready, found.box === null])
 
   const total = TOUR_STEPS.length
   const close = (): void => setStep(null)
@@ -145,13 +170,15 @@ export function Tour() {
 
   if (step === null || !current) return null
 
-  // Riquadro attorno all'elemento, tenuto dentro la finestra (la barra del contesto è larga quanto la finestra).
+  // Riquadro attorno all'elemento, dentro la finestra e al massimo alto maxHeight.
+  const box = found.box
   let hole: Box | null = null
   if (box) {
     const left = Math.max(box.left - PAD, 4)
     const right = Math.min(box.left + box.width + PAD, view.w - 4)
     const top = Math.max(box.top - PAD, 4)
-    const bottom = Math.min(box.top + box.height + PAD, view.h - 4)
+    let bottom = Math.min(box.top + box.height + PAD, view.h - 4)
+    if (current.maxHeight) bottom = Math.min(bottom, top + current.maxHeight)
     hole = { top, left, width: right - left, height: bottom - top }
   }
 
@@ -174,23 +201,20 @@ export function Tour() {
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={`Tour guidato, passo ${step + 1} di ${total}: ${current.title}`}>
       {/* Blocca i clic sull'app durante il tour. */}
       <div className="absolute inset-0" />
-      {box !== undefined && (
-        <motion.div
-          className="pointer-events-none absolute rounded-2xl"
-          initial={false}
-          animate={
-            hole
-              ? { top: hole.top, left: hole.left, width: hole.width, height: hole.height, opacity: 1 }
-              : { top: view.h / 2, left: view.w / 2, width: 0, height: 0, opacity: 1 }
-          }
-          transition={{ type: 'spring', stiffness: 380, damping: 36 }}
-          style={{
-            boxShadow: '0 0 0 9999px rgb(6 9 14 / 0.76), 0 0 0 1.5px rgb(207 227 255 / 0.55), 0 0 28px 2px rgb(207 227 255 / 0.18)'
-          }}
-        />
-      )}
+      {/* L'oscuramento è l'ombra del riquadro: tra un passaggio e l'altro il riquadro si sposta, il buio resta. */}
+      <motion.div
+        className="pointer-events-none absolute rounded-2xl"
+        initial={{ top: view.h / 2, left: view.w / 2, width: 0, height: 0 }}
+        animate={hole ? { top: hole.top, left: hole.left, width: hole.width, height: hole.height } : ready ? { top: view.h / 2, left: view.w / 2, width: 0, height: 0 } : {}}
+        transition={{ type: 'spring', stiffness: 320, damping: 34 }}
+        style={{
+          boxShadow: hole
+            ? '0 0 0 9999px rgb(6 9 14 / 0.76), 0 0 0 1.5px rgb(207 227 255 / 0.55), 0 0 28px 2px rgb(207 227 255 / 0.18)'
+            : '0 0 0 9999px rgb(6 9 14 / 0.76)'
+        }}
+      />
       <AnimatePresence mode="wait">
-        {box !== undefined && (
+        {ready && (
           <motion.div
             key={step}
             ref={cardRef}

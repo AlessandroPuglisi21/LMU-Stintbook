@@ -98,7 +98,7 @@ export default function Drivers() {
       ) : rows.length === 0 ? (
         <EmptyState title={`Nessun pilota con "${query}" nel nome`} />
       ) : (
-        <div ref={tableRef} className="-mx-3">
+        <div ref={tableRef} data-tour="drivers" className="-mx-3">
           <table className="sheet">
             <thead>
               <tr>
