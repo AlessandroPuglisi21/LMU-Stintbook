@@ -67,6 +67,10 @@ export function TopBar() {
         >
           <Settings size={16} />
         </NavLink>
+        <span className="num pl-1 text-[12px] text-faint" title={__APP_BETA__ ? 'Versione compilata in locale, non ancora pubblicata' : 'Versione installata'}>
+          v{__APP_VERSION__}
+          {__APP_BETA__ && <span className="ml-1 text-slower/80">(beta)</span>}
+        </span>
       </div>
     </header>
   )
