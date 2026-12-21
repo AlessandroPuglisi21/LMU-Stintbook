@@ -25,6 +25,17 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npx electron-vite build
+      # Una sola bozza creata qui prima di caricare: senza, electron-builder carica i file in parallelo
+      # e ognuno può creare la sua bozza (installer e blockmap finiscono in release diverse).
+      - name: Bozza della release
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+              --title "LMU Stintbook ${GITHUB_REF_NAME#v}" --notes ""
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
       - run: npx electron-builder --win nsis --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
