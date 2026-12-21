@@ -1,9 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useLocation, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
 import { useUi } from '../store/ui'
+import { useData } from '../store/data'
+import { trackSummaries } from '../lib/stats'
+import { buildRivals } from '../lib/field'
+import { driverPath, sessionPath, trackPath } from '../lib/routes'
 import { Button } from './Button'
 
 interface TourStep {
@@ -17,52 +21,110 @@ interface TourStep {
   text: string
 }
 
-export const TOUR_STEPS: TourStep[] = [
-  {
-    route: '/',
-    target: 'last-session',
-    title: 'Panoramica',
-    text: "Come stai andando: l'ultima sessione, gli ultimi 30 giorni e i record battuti. Clicca una sessione per aprirla."
-  },
-  {
-    route: '/sessioni',
-    target: 'sessions',
-    maxHeight: 300,
-    title: 'Sessioni',
-    text: "Tutte le prove, qualifiche e gare, dalla più recente. Aprendone una trovi classifica, giri e settori, e l'immagine della classifica da condividere."
-  },
-  {
-    route: '/garage',
-    target: 'garage',
-    maxHeight: 300,
-    title: 'Garage',
-    text: "Le auto che hai guidato, divise per classe. Aprine una per i tuoi record con quell'auto su ogni pista."
-  },
-  {
-    route: '/piste',
-    target: 'tracks',
-    maxHeight: 372,
-    title: 'Piste',
-    text: 'I circuiti che hai guidato. Aprine uno per record, progressi nel tempo e dove puoi migliorare settore per settore.'
-  },
-  {
-    route: '/piloti',
-    target: 'drivers',
-    maxHeight: 300,
-    title: 'Piloti',
-    text: 'Chi hai incontrato online. Aprine uno per confrontare i vostri tempi giro per giro.'
-  },
-  {
-    target: 'context',
-    title: 'Filtra e cerca',
-    text: "Scegli una classe, un'auto o una pista e tutte le sezioni mostrano solo quello. Per arrivare subito a qualcosa c'è la ricerca in alto (Ctrl+K). Il tour si rivede da Impostazioni."
-  }
-]
+/**
+ * I passaggi del tour, con le pagine vere dell'utente: la sessione più recente con altri piloti,
+ * la pista più guidata e il pilota incontrato più spesso. Quelli senza dati (nessun pilota online) si saltano.
+ */
+export function useTourSteps(): TourStep[] {
+  const mine = useData((s) => s.mine)
+  const playerName = useData((s) => s.playerName)
+  return useMemo(() => {
+    const byDate = [...mine].sort((a, b) => b.date - a.date)
+    const session = byDate.find((m) => m.session.drivers.filter((d) => d.laps.length > 0).length >= 2) ?? byDate[0]
+    const track = trackSummaries(mine)[0]?.track
+    const rival = playerName ? buildRivals(mine, playerName).sort((a, b) => b.meetings.length - a.meetings.length)[0]?.name : undefined
+    const steps: (TourStep | false | null | undefined | "")[] = [
+      {
+        route: '/',
+        target: 'last-session',
+        title: 'Panoramica',
+        text: "Si apre sempre qui: l'ultima sessione con il giro migliore e i settori, poi gli ultimi 30 giorni e i record battuti di recente."
+      },
+      {
+        route: '/sessioni',
+        target: 'sessions',
+        maxHeight: 300,
+        title: 'Sessioni',
+        text: "Tutte le prove, qualifiche e gare, dalla più recente. Un omino vuol dire giocatore singolo, due omini online. Sopra la tabella filtri per tipo e periodo; clic su una riga per aprirla."
+      },
+      session && {
+        route: sessionPath(session.id),
+        target: 'session-summary',
+        title: 'Una sessione',
+        text: "Aprendo una sessione trovi il giro migliore con i tre settori, il giro ideale (la somma dei tuoi settori migliori), il passo e la costanza."
+      },
+      session && {
+        route: `${sessionPath(session.id)}?scheda=classifica`,
+        target: 'session-standings',
+        maxHeight: 340,
+        title: 'Classifica',
+        text: "Chi è arrivato dove, con distacchi e giro migliore. Le frecce dicono le posizioni guadagnate o perse. Con Immagine crei la classifica da condividere; clic su un pilota per confrontarti."
+      },
+      session && {
+        route: `${sessionPath(session.id)}?scheda=giri`,
+        target: 'session-laps',
+        maxHeight: 340,
+        title: 'Giri',
+        text: 'Ogni giro con i suoi settori. Viola è il tuo record di sempre, verde il migliore della sessione, giallo un giro più lento del precedente. In grigio i giri non puliti, come il primo e quelli ai box.'
+      },
+      session && {
+        route: `${sessionPath(session.id)}?scheda=riepilogo`,
+        target: 'session-charts',
+        maxHeight: 420,
+        title: 'Riepilogo',
+        text: 'I numeri e i grafici della sessione: tempi giro per giro, settori, gomme e carburante, e in gara la posizione.'
+      },
+      {
+        route: '/garage',
+        target: 'garage',
+        maxHeight: 300,
+        title: 'Garage',
+        text: "Le auto che hai guidato, divise per classe, con sessioni, km e ore. Aprine una per i tuoi record con quell'auto su ogni pista."
+      },
+      {
+        route: '/piste',
+        target: 'tracks',
+        maxHeight: 372,
+        title: 'Piste',
+        text: 'I circuiti che hai guidato, con il tuo record. Più in basso ci sono le altre piste di LMU e i DLC che possiedi.'
+      },
+      track && {
+        route: trackPath(track),
+        target: 'track-hero',
+        title: 'Una pista',
+        text: "Il tuo record con l'auto scelta in alto a destra. Sotto trovi Andamento (il record nel tempo e dove migliorare settore per settore), Le tue sessioni e la classifica tra i piloti incontrati."
+      },
+      {
+        route: '/piloti',
+        target: 'drivers',
+        maxHeight: 300,
+        title: 'Piloti',
+        text: 'Chi hai incontrato online: quante volte hai chiuso davanti in gara o girato più veloce, e il distacco medio sul giro.'
+      },
+      rival && {
+        route: driverPath(rival),
+        target: 'driver-duel',
+        maxHeight: 440,
+        title: 'Confronto con un pilota',
+        text: 'Testa a testa nella stessa sessione: giro per giro, settore per settore, oppure due giri a scelta. Si vede subito dove guadagni e dove perdi.'
+      },
+      {
+        route: '/',
+        target: 'context',
+        title: 'Filtra e cerca',
+        text: "Scegli una classe, un'auto o una pista e tutte le sezioni mostrano solo quello. Per arrivare subito a qualcosa c'è la ricerca in alto (Ctrl+K). Il tour si rivede da Impostazioni."
+      }
+    ]
+    return steps.filter((x): x is TourStep => !!x)
+  }, [mine, playerName])
+}
 
 const PAD = 8
 const GAP = 14
 const CARD_W = 360
 const EDGE = 16
+/** Dove finisce l'inizio dell'elemento quando la pagina deve scorrere. */
+const SCROLL_TOP = 170
 
 interface Box {
   top: number
@@ -93,11 +155,14 @@ function useTargetBox(target: string | null): { target: string | null; box: Box 
       const el = performance.now() - started > 120 ? document.querySelector<HTMLElement>(`[data-tour="${target}"]`) : null
       if (el) {
         let r = el.getBoundingClientRect()
-        // Si scorre solo se l'elemento è fuori vista: una griglia più alta della finestra resta com'è.
+        // Se l'elemento comincia nella metà bassa della finestra (o sopra), la pagina scorre
+        // finché il suo inizio sta in alto, con il contesto della pagina ancora visibile sopra.
         if (!scrolled) {
           scrolled = true
-          if (r.top > window.innerHeight - 160 || r.bottom < 80) {
-            el.scrollIntoView({ block: 'start' })
+          if (r.top > window.innerHeight * 0.55 || r.top < 60) {
+            const scroller = el.closest('main')
+            if (scroller) scroller.scrollBy({ top: r.top - SCROLL_TOP })
+            else el.scrollIntoView({ block: 'start' })
             r = el.getBoundingClientRect()
           }
         }
@@ -123,17 +188,17 @@ export function Tour() {
   const step = useUi((s) => s.tourStep)
   const setStep = useUi((s) => s.setTourStep)
   const navigate = useNavigate()
-  const { pathname } = useLocation()
-  const current = step === null ? null : TOUR_STEPS[step]
+  const steps = useTourSteps()
+  const current = step === null ? null : (steps[step] ?? null)
   const found = useTargetBox(current?.target ?? null)
   const ready = !!current && found.target === current.target
   const cardRef = useRef<HTMLDivElement>(null)
   const [cardH, setCardH] = useState(200)
   const [view, setView] = useState({ w: window.innerWidth, h: window.innerHeight })
 
-  // Ogni passaggio apre la sua sezione.
+  // Ogni passaggio apre la sua pagina (il primo aggiunge una voce alla cronologia, gli altri la sostituiscono).
   useEffect(() => {
-    if (current?.route && pathname !== current.route) navigate(current.route)
+    if (current?.route) navigate(current.route, { replace: step !== 0 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step])
 
@@ -147,7 +212,7 @@ export function Tour() {
     if (cardRef.current) setCardH(cardRef.current.offsetHeight)
   }, [step, ready, found.box === null])
 
-  const total = TOUR_STEPS.length
+  const total = steps.length
   const close = (): void => setStep(null)
   const next = (): void => setStep(step !== null && step < total - 1 ? step + 1 : null)
   const back = (): void => {
@@ -238,15 +303,15 @@ export function Tour() {
             <p className="mt-2 text-[14px] leading-relaxed text-muted">{current.text}</p>
             <div className="mt-5 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex items-center gap-1" aria-hidden="true">
-                  {TOUR_STEPS.map((_, i) => (
-                    <span
-                      key={i}
-                      className={`h-1.5 rounded-full transition-all duration-300 ${i === step ? 'w-5 bg-glow' : i < step ? 'w-1.5 bg-fg/45' : 'w-1.5 bg-ink-600'}`}
-                    />
-                  ))}
+                <div className="h-1.5 w-20 overflow-hidden rounded-full bg-ink-700" aria-hidden="true">
+                  <motion.div
+                    className="h-full rounded-full bg-glow"
+                    initial={false}
+                    animate={{ width: `${((step + 1) / total) * 100}%` }}
+                    transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+                  />
                 </div>
-                <span className="num text-[12px] text-faint">
+                <span className="num whitespace-nowrap text-[12px] text-faint">
                   {step + 1} di {total}
                 </span>
               </div>

@@ -218,7 +218,7 @@ export default function TrackDetail() {
       {board.length === 0 ? (
         <EmptyState title="Nessun giro valido con questa scelta">Prova con un'altra auto o con tutte le auto.</EmptyState>
       ) : (
-        <section className="surface relative isolate grid grid-cols-[minmax(0,1fr)_400px] items-center gap-10 overflow-hidden p-8">
+        <section data-tour="track-hero" className="surface relative isolate grid grid-cols-[minmax(0,1fr)_400px] items-center gap-10 overflow-hidden p-8">
           <Glow color={glow} />
           <div className="min-w-0">
             <HeroLap

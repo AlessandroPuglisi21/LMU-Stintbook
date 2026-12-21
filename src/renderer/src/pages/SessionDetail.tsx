@@ -604,7 +604,9 @@ export default function SessionDetail() {
           </Button>
         </div>
       )}
-      <Summary ms={ms} combo={combo} />
+      <div data-tour="session-summary">
+        <Summary ms={ms} combo={combo} />
+      </div>
       <div className="flex flex-col gap-8">
         <Tabs
           label="Sezioni della sessione"
@@ -624,13 +626,21 @@ export default function SessionDetail() {
           ]}
         />
         {tab === 'riepilogo' && (
-          <>
+          <div data-tour="session-charts" className="flex flex-col gap-8">
             <Facts ms={ms} />
             <Charts ms={ms} combo={combo} />
-          </>
+          </div>
         )}
-        {tab === 'classifica' && <Standings ms={ms} />}
-        {tab === 'giri' && <LapTable ms={ms} combo={combo} />}
+        {tab === 'classifica' && (
+          <div data-tour="session-standings">
+            <Standings ms={ms} />
+          </div>
+        )}
+        {tab === 'giri' && (
+          <div data-tour="session-laps">
+            <LapTable ms={ms} combo={combo} />
+          </div>
+        )}
       </div>
       <p className="-mt-6 text-[12px] text-faint">
         {s.trackEvent ? `${s.trackEvent}. ` : ''}

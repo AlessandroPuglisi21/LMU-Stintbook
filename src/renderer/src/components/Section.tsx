@@ -5,11 +5,13 @@ interface SectionProps {
   aside?: ReactNode
   children: ReactNode
   className?: string
+  /** Segnaposto per il tour guidato (data-tour). */
+  tour?: string
 }
 
-export function Section({ title, aside, children, className = '' }: SectionProps) {
+export function Section({ title, aside, children, className = '', tour }: SectionProps) {
   return (
-    <section className={`min-w-0 ${className}`}>
+    <section data-tour={tour} className={`min-w-0 ${className}`}>
       {(title || aside) && (
         <header className="mb-4 flex min-h-8 items-end justify-between gap-4">
           {title && <h2 className="display text-[20px] font-semibold tracking-[0.005em] text-fg">{title}</h2>}

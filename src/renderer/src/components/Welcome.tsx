@@ -7,7 +7,7 @@ import { trackSummaries } from '../lib/stats'
 import { plural } from '../lib/format'
 import { Button } from './Button'
 import { TrackMap } from './TrackMap'
-import { TOUR_STEPS } from './Tour'
+import { useTourSteps } from './Tour'
 import logoUrl from '../assets/logo.png'
 
 /**
@@ -22,6 +22,7 @@ export function Welcome() {
   const updateSettings = useData((s) => s.updateSettings)
   const setTourStep = useUi((s) => s.setTourStep)
   const [tour, setTour] = useState(true)
+  const tourSteps = useTourSteps().length
   const [busy, setBusy] = useState(false)
 
   const top = useMemo(() => trackSummaries(mine)[0] ?? null, [mine])
@@ -125,7 +126,7 @@ export function Welcome() {
                 {tour && <Check size={14} strokeWidth={3} />}
               </span>
               <span>
-                Mostrami come funziona <span className="text-faint">({TOUR_STEPS.length} passaggi, meno di un minuto)</span>
+                Mostrami come funziona <span className="text-faint">({tourSteps} passaggi, un paio di minuti)</span>
               </span>
             </button>
             <button

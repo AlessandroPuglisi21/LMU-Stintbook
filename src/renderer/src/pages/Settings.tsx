@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { Eye } from 'lucide-react'
 import { useData } from '../store/data'
 import { useUi } from '../store/ui'
-import { TOUR_STEPS } from '../components/Tour'
+import { useTourSteps } from '../components/Tour'
 import { sessionTitle } from '../lib/stats'
 import { sessionPath } from '../lib/routes'
 import { fmtDate, fmtTime, plural } from '../lib/format'
@@ -26,6 +26,7 @@ export default function Settings() {
   const load = useData((s) => s.load)
   const updateSettings = useData((s) => s.updateSettings)
   const [showIgnored, setShowIgnored] = useState(false)
+  const tourSteps = useTourSteps().length
 
   const pick = async (): Promise<void> => {
     const folder = await window.lmu.pickFolder()
@@ -62,7 +63,7 @@ export default function Settings() {
           </p>
         </Section>
         <Section title="Tour guidato">
-          <p className="text-[13px] text-muted">Un giro veloce tra le parti principali dell'app, in {TOUR_STEPS.length} passaggi.</p>
+          <p className="text-[13px] text-muted">Un giro veloce tra le parti principali dell'app, in {tourSteps} passaggi.</p>
           <div className="mt-3">
             <Button onClick={() => useUi.getState().setTourStep(0)}>Rivedi il tour</Button>
           </div>

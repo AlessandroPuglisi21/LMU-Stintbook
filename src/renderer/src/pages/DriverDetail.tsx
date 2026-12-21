@@ -114,7 +114,7 @@ export default function DriverDetail() {
       </Section>
 
       <div ref={duelRef} className="scroll-mt-4">
-        <Section title="Confronto con te" aside="Tutti i giri della sessione o un giro alla volta">
+        <Section tour="driver-duel" title="Confronto con te" aside="Tutti i giri della sessione o un giro alla volta">
           {!selected.sameClass && (
             <p className="mb-4 text-[13px] text-muted">
               In questa sessione avevate auto di classi diverse ({selected.them.driver.carType}): i tempi non sono direttamente confrontabili.
