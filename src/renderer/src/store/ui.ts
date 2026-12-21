@@ -22,6 +22,9 @@ interface UiState {
   clearCtx(): void
   paletteOpen: boolean
   setPaletteOpen(open: boolean): void
+  /** Passo del tour guidato in corso; null se il tour è chiuso. Non si salva. */
+  tourStep: number | null
+  setTourStep(step: number | null): void
 
   sessionFilters: SessionFilters
   sessionSort: { key: SessionSortKey; dir: 'asc' | 'desc' }
@@ -64,6 +67,8 @@ export const useUi = create<UiState>()(
       clearCtx: () => set({ ctx: EMPTY_CTX }),
       paletteOpen: false,
       setPaletteOpen: (open) => set({ paletteOpen: open }),
+      tourStep: null,
+      setTourStep: (step) => set({ tourStep: step }),
 
       sessionFilters: EMPTY_FILTERS,
       sessionSort: { key: 'date', dir: 'desc' },

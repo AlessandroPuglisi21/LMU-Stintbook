@@ -61,7 +61,7 @@ export function ContextBar() {
   const scoped = filterContext(mine, ctx)
 
   return (
-    <div className="flex h-12 shrink-0 items-center gap-1 border-b border-white/[0.05] px-8">
+    <div data-tour="context" className="flex h-12 shrink-0 items-center gap-1 border-b border-white/[0.05] px-8">
       <span className="mr-2 text-[12px] text-faint">Stai guardando</span>
 
       <Popover

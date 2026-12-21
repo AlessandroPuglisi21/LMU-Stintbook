@@ -31,7 +31,7 @@ function LastSession({ ms }: { ms: MySession }) {
   const pb = combo?.bestLap?.time ?? null
   const color = classInfo(ms.carClass).color
   return (
-    <Link to={sessionPath(ms.id)} {...fromHere('Panoramica')} className="surface group relative isolate grid grid-cols-[minmax(0,1fr)_420px] items-center gap-8 overflow-hidden p-8">
+    <Link to={sessionPath(ms.id)} {...fromHere('Panoramica')} data-tour="last-session" className="surface group relative isolate grid grid-cols-[minmax(0,1fr)_420px] items-center gap-8 overflow-hidden p-8">
       <Glow color={color} />
       <div className="min-w-0">
         <div className="mb-5 flex items-center gap-3">

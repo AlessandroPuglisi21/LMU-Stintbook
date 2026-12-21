@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Eye } from 'lucide-react'
 import { useData } from '../store/data'
+import { useUi } from '../store/ui'
+import { TOUR_STEPS } from '../components/Tour'
 import { sessionTitle } from '../lib/stats'
 import { sessionPath } from '../lib/routes'
 import { fmtDate, fmtTime, plural } from '../lib/format'
@@ -58,6 +60,12 @@ export default function Settings() {
               ? `Le statistiche mostrano i giri di ${detected}, riconosciuto in automatico: è il nome che compare come giocatore nel maggior numero di sessioni.`
               : 'Nessun pilota riconosciuto: nella cartella non ci sono ancora sessioni con giri tuoi.'}
           </p>
+        </Section>
+        <Section title="Tour guidato">
+          <p className="text-[13px] text-muted">Un giro veloce tra le parti principali dell'app, in {TOUR_STEPS.length} passaggi.</p>
+          <div className="mt-3">
+            <Button onClick={() => useUi.getState().setTourStep(0)}>Rivedi il tour</Button>
+          </div>
         </Section>
         <UpdatesSection />
 

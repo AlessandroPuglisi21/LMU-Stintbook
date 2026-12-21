@@ -9,6 +9,8 @@ import { ToastHost } from './components/Toast'
 import { UpdateBanner } from './components/UpdateBanner'
 import { LoadingScreen } from './components/LoadingScreen'
 import { ErrorScreen } from './components/ErrorScreen'
+import { Welcome } from './components/Welcome'
+import { Tour } from './components/Tour'
 import Home from './pages/Home'
 import Sessions from './pages/Sessions'
 import SessionDetail from './pages/SessionDetail'
@@ -22,6 +24,7 @@ import Settings from './pages/Settings'
 
 function Content() {
   const status = useData((s) => s.status)
+  const settings = useData((s) => s.settings)
   const location = useLocation()
   const scroller = useRef<HTMLElement>(null)
 
@@ -93,8 +96,12 @@ function Content() {
   // Nelle pagine di una singola sessione, auto o pilota il contesto non serve.
   const showContext = status === 'ready' && !isSettings && !/^\/(sessioni|piloti|garage)\/./.test(location.pathname)
 
+  const showWelcome = status === 'ready' && settings?.welcomeDone === false
+
   return (
     <>
+      <AnimatePresence>{showWelcome && <Welcome key="welcome" />}</AnimatePresence>
+      <Tour />
       {showContext && <ContextBar />}
       <main
         ref={scroller}

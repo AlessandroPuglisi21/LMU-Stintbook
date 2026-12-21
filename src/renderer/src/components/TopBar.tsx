@@ -28,7 +28,7 @@ export function TopBar() {
         <img src={logoUrl} alt="" className="h-7 w-7" />
         <span className="display text-[17px] font-bold tracking-[0.01em]">LMU Stintbook</span>
       </div>
-      <nav className="flex items-center gap-1">
+      <nav data-tour="nav" className="flex items-center gap-1">
         {NAV.map((n) => {
           const active = n.to === activeTo
           return (
@@ -43,6 +43,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={() => openPalette(true)}
+          data-tour="search"
           className="flex h-9 w-[280px] items-center gap-2.5 rounded-full bg-white/[0.05] px-3.5 text-[13px] text-faint transition-colors hover:bg-white/[0.08] hover:text-muted"
         >
           <Search size={15} />
@@ -55,6 +56,7 @@ export function TopBar() {
           disabled={refreshing}
           title={loadedAt ? `Aggiornato alle ${fmtTime(loadedAt)}` : 'Aggiorna'}
           aria-label="Aggiorna"
+          data-tour="refresh"
           className="grid h-9 w-9 place-items-center rounded-full text-muted transition-colors hover:bg-white/[0.06] hover:text-fg disabled:opacity-60"
         >
           <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
@@ -63,6 +65,7 @@ export function TopBar() {
           to="/impostazioni"
           title="Impostazioni"
           aria-label="Impostazioni"
+          data-tour="settings"
           className={({ isActive }) => `grid h-9 w-9 place-items-center rounded-full transition-colors hover:bg-white/[0.06] hover:text-fg ${isActive ? 'bg-white/[0.08] text-fg' : 'text-muted'}`}
         >
           <Settings size={16} />

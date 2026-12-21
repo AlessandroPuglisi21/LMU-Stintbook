@@ -10,7 +10,8 @@ const DEFAULTS: AppSettings = {
   resultsFolder: '',
   autoUpdate: true,
   hiddenSessions: [],
-  sessionTitles: {}
+  sessionTitles: {},
+  welcomeDone: false
 }
 
 /** Nome semplice di un file dei risultati (niente percorsi). */
@@ -36,6 +37,8 @@ function sanitize(input: unknown): AppSettings {
       out.resultsFolder = rec.resultsFolder.trim()
     }
     if (typeof rec.autoUpdate === 'boolean') out.autoUpdate = rec.autoUpdate
+    // Impostazioni salvate prima che esistesse il benvenuto: l'app era già in uso, non si mostra.
+    out.welcomeDone = typeof rec.welcomeDone === 'boolean' ? rec.welcomeDone : true
     if (Array.isArray(rec.hiddenSessions)) {
       out.hiddenSessions = [...new Set(rec.hiddenSessions.filter(isResultName))].slice(0, MAX_ENTRIES)
     }
@@ -100,7 +103,7 @@ export async function setSettings(patch: Partial<AppSettings>): Promise<AppSetti
   cache = next
   log(
     'info',
-    `Impostazioni salvate: cartella="${next.resultsFolder}" nascoste=${next.hiddenSessions.length} titoli=${Object.keys(next.sessionTitles).length} aggiornamenti=${next.autoUpdate ? 'sì' : 'no'}`
+    `Impostazioni salvate: cartella="${next.resultsFolder}" nascoste=${next.hiddenSessions.length} titoli=${Object.keys(next.sessionTitles).length} aggiornamenti=${next.autoUpdate ? 'sì' : 'no'} benvenuto=${next.welcomeDone ? 'visto' : 'da mostrare'}`
   )
   return next
 }

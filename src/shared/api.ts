@@ -15,6 +15,8 @@ export interface AppSettings {
   sessionTitles: Record<string, string>
   /** Aggiornamenti automatici dalle release di GitHub. */
   autoUpdate: boolean
+  /** Schermata di benvenuto già vista. Falso solo al primo avvio vero (nessuna impostazione salvata). */
+  welcomeDone: boolean
 }
 
 /** Stato dell'aggiornamento automatico. */

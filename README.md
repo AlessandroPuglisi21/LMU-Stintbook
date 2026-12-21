@@ -29,6 +29,8 @@ C:\Program Files (x86)\Steam\steamapps\common\Le Mans Ultimate\UserData\Log\Resu
 
 If it cannot find the folder, a screen explains how to locate it in Steam and lets you pick it: Library → right-click Le Mans Ultimate → Manage → Browse local files → `UserData\Log\Results`. You can change the folder later in Settings.
 
+On the very first start a welcome screen shows where the results were found and offers a quick guided tour (six steps, skippable). You can replay the tour from Settings.
+
 Your driver is recognised automatically as the name that appears as the player in the most sessions. When the game saves a new session, the app picks it up by itself.
 
 ## What it shows
