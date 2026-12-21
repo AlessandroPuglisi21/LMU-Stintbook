@@ -17,8 +17,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          # Stessa versione di Node (e di npm) usata in sviluppo: un npm più recente pretende nel lock
-          # dipendenze opzionali che quello locale non scrive, e "npm ci" si fermerebbe.
+          # Versione fissa per compilazioni ripetibili. Il lock va generato con un npm recente
+          # (npx npm@latest install --package-lock-only): npm 11.5 non scrive le dipendenze opzionali
+          # di electron-winstaller e "npm ci" qui si fermerebbe.
           node-version: 24.13.1
           cache: npm
       - run: npm ci
